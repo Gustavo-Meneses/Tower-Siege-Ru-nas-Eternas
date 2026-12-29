@@ -23,11 +23,19 @@ TS3D.Game3D = class Game3D {
       yaw: 0, pitch: -0.08,
       bobPhase: 0,
       fireCd: 0, recoil: 0, flashTimer: 0,
-      draggingLook: false, lastMouseX: 0, lastMouseY: 0,
+      mouseSens: Number(localStorage.getItem('ts_doom3d_sens') || 1.0),
+      invertY: localStorage.getItem('ts_doom3d_inverty') === '1',
+      hasMousePos: false,
+      lastMouseX: window.innerWidth / 2,
+      lastMouseY: window.innerHeight / 2,
+      cursorNormX: 0.5, // 0..1 for smooth edge-turn fallback when PointerLock is blocked by iframe
     };
     this.keys = {};
     this.mouseDownLeft = false;
     this.pointerLocked = false;
+    this.fpsActive = false;       // True while playing in active 360° mouse-look mode
+    this._suppressUnlockPause = false;
+    this._lastEscTime = 0;
 
     // Gameplay State
     this.grid = [];
@@ -377,8 +385,14 @@ TS3D.Game3D = class Game3D {
     this.player.z = Math.max(4, Math.min(TS3D.CONFIG.GRID_H * T - 4, (pr + 1.5) * T));
     this.player.y = TS3D.CONFIG.PLAYER_HEIGHT;
     this.player.vy = 0;
-    this.player.yaw = Math.atan2(((sc + 0.5) * T) - this.player.x, ((sr + 0.5) * T) - this.player.z) + Math.PI;
-    this.player.pitch = -0.10;
+    // Compute yaw so Three.js camera forward (-sin(yaw), 0, -cos(yaw)) points cleanly toward Portal
+    const toPortalX = ((sc + 0.5) * T) - this.player.x;
+    const toPortalZ = ((sr + 0.5) * T) - this.player.z;
+    this.player.yaw = Math.atan2(-toPortalX, -toPortalZ);
+    this.player.pitch = -0.08;
+    this.player.hasMousePos = false;
+    // CRITICAL: Reset camera roll (rotation.z = 0) after menu orbit lookAt()!
+    this.camera.rotation.set(this.player.pitch, this.player.yaw, 0, 'YXZ');
 
     this.audio.setMood('calm');
     const bn = (TS3D.CONFIG.BIOMES[this.biomeId] || TS3D.CONFIG.BIOMES.ruins).name;
@@ -921,13 +935,39 @@ TS3D.Game3D = class Game3D {
     this.weaponMesh.visible = true;
     const p = this.player;
 
-    // Arrow key fallback rotation (helpful if Pointer Lock isn't used)
-    if (this.keys['arrowleft'])  p.yaw += 2.3 * dt;
-    if (this.keys['arrowright']) p.yaw -= 2.3 * dt;
-    if (this.keys['arrowup'])    p.pitch = Math.min(1.15, p.pitch + 1.5 * dt);
-    if (this.keys['arrowdown'])  p.pitch = Math.max(-1.25, p.pitch - 1.5 * dt);
+    // Arrow key rotation support (always available)
+    if (this.keys['arrowleft'])  p.yaw += 2.4 * dt;
+    if (this.keys['arrowright']) p.yaw -= 2.4 * dt;
+    if (this.keys['arrowup'])    p.pitch = Math.min(1.15, p.pitch + 1.6 * dt);
+    if (this.keys['arrowdown'])  p.pitch = Math.max(-1.25, p.pitch - 1.6 * dt);
 
-    // WASD Movement relative to camera yaw
+    // Smooth Edge-Turn Assist when Pointer Lock is blocked by a sandboxed iframe (e.g. Streamlit Cloud)
+    // Allows continuous 360° turning around rooms without ever hitting a wall with the OS cursor!
+    if (this.fpsActive && !this.pointerLocked) {
+      const edgeZone = 0.12;
+      if (p.cursorNormX < edgeZone) {
+        const strength = (edgeZone - p.cursorNormX) / edgeZone;
+        p.yaw += 2.4 * p.mouseSens * strength * dt;
+      } else if (p.cursorNormX > 1 - edgeZone) {
+        const strength = (p.cursorNormX - (1 - edgeZone)) / edgeZone;
+        p.yaw -= 2.4 * p.mouseSens * strength * dt;
+      }
+    }
+
+    // Apply clean FPS Euler orientation with ZERO roll (fixes any roll left over from menu lookAt!)
+    this.camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
+    this.camera.updateMatrixWorld(true);
+
+    // Compute ground-projected Forward & Right directly from the camera's true world direction
+    // Guarantees: W = Forward (toward crosshair), S = Back, D = Right, A = Left
+    const camFwd = new THREE.Vector3();
+    this.camera.getWorldDirection(camFwd);
+    camFwd.y = 0;
+    if (camFwd.lengthSq() > 1e-6) camFwd.normalize();
+    else camFwd.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+
+    const camRight = new THREE.Vector3().crossVectors(camFwd, new THREE.Vector3(0, 1, 0)).normalize();
+
     let fwd = 0, strafe = 0;
     if (this.keys['w']) fwd += 1;
     if (this.keys['s']) fwd -= 1;
@@ -940,15 +980,14 @@ TS3D.Game3D = class Game3D {
 
     if (fwd !== 0 || strafe !== 0) {
       moving = true;
-      const len = Math.hypot(fwd, strafe);
-      fwd /= len; strafe /= len;
-      const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
-      const dx = (-sin * fwd + cos * strafe) * moveSpd * dt;
-      const dz = (-cos * fwd - sin * strafe) * moveSpd * dt;
+      const moveVec = new THREE.Vector3()
+        .addScaledVector(camFwd, fwd)
+        .addScaledVector(camRight, strafe);
+      if (moveVec.lengthSq() > 1e-6) moveVec.normalize();
       const W = TS3D.CONFIG.GRID_W * TS3D.CONFIG.TILE;
       const H = TS3D.CONFIG.GRID_H * TS3D.CONFIG.TILE;
-      p.x = Math.max(1.2, Math.min(W - 1.2, p.x + dx));
-      p.z = Math.max(1.2, Math.min(H - 1.2, p.z + dz));
+      p.x = Math.max(1.2, Math.min(W - 1.2, p.x + moveVec.x * moveSpd * dt));
+      p.z = Math.max(1.2, Math.min(H - 1.2, p.z + moveVec.z * moveSpd * dt));
     }
 
     // Jump & Gravity
@@ -963,9 +1002,6 @@ TS3D.Game3D = class Game3D {
     const bobX = moving && p.onGround ? Math.cos(p.bobPhase * 0.5) * 0.05 : 0;
 
     this.camera.position.set(p.x, p.y + bobY, p.z);
-    this.camera.rotation.order = 'YXZ';
-    this.camera.rotation.y = p.yaw;
-    this.camera.rotation.x = p.pitch;
 
     // Weapon Recoil & Crystal Spin
     p.fireCd = Math.max(0, p.fireCd - dt);
@@ -983,7 +1019,7 @@ TS3D.Game3D = class Game3D {
     wu.flashLight.intensity = p.flashTimer > 0 ? 5.0 : 0;
     wu.flashMesh.material.opacity = p.flashTimer > 0 ? 0.9 : 0;
 
-    if (this.mouseDownLeft && this.pointerLocked) this.firePlayerWeapon();
+    if (this.mouseDownLeft && this.fpsActive) this.firePlayerWeapon();
   }
 
   updateGameplay(dt, tSec) {
@@ -1405,8 +1441,10 @@ TS3D.Game3D = class Game3D {
 
   // ── UI Sync & Modals ──
   openUpgradeModal(avail) {
-    this.screen = 'upgrade';
-    if (document.pointerLockElement) document.exitPointerLock();
+    this.screen = 'upgrade'; this.fpsActive = false; this.mouseDownLeft = false; this._suppressUnlockPause = true;
+    if (document.pointerLockElement) try { document.exitPointerLock(); } catch(e) {}
+    setTimeout(() => { this._suppressUnlockPause = false; }, 150);
+    this.updateLockHint();
     const picks = [...avail].sort(() => Math.random() - 0.5).slice(0, 3);
     const grid = document.getElementById('upgradeCards');
     grid.innerHTML = '';
@@ -1433,10 +1471,12 @@ TS3D.Game3D = class Game3D {
   }
 
   endGame(victory) {
-    this.screen = victory ? 'victory' : 'gameover';
+    this.screen = victory ? 'victory' : 'gameover'; this.fpsActive = false; this.mouseDownLeft = false; this._suppressUnlockPause = true;
     this.waveActive = false;
     this.audio.setMood('calm');
-    if (document.pointerLockElement) document.exitPointerLock();
+    if (document.pointerLockElement) try { document.exitPointerLock(); } catch(e) {}
+    setTimeout(() => { this._suppressUnlockPause = false; }, 150);
+    this.updateLockHint();
     if (this.score > this.highScore) {
       this.highScore = this.score;
       localStorage.setItem('ts_doom3d_highscore', String(this.highScore));
@@ -1460,7 +1500,10 @@ TS3D.Game3D = class Game3D {
   }
 
   async openLeaderboard() {
-    if (document.pointerLockElement) document.exitPointerLock();
+    this.fpsActive = false; this._suppressUnlockPause = true;
+    if (document.pointerLockElement) try { document.exitPointerLock(); } catch(e) {}
+    setTimeout(() => { this._suppressUnlockPause = false; }, 150);
+    this.updateLockHint();
     document.getElementById('leaderboardModal').classList.remove('hidden');
     const tbody = document.getElementById('lbBody');
     const status = document.getElementById('lbStatus');
@@ -1481,12 +1524,49 @@ TS3D.Game3D = class Game3D {
   }
 
   hideAllModals() {
-    ['menuModal', 'upgradeModal', 'endModal', 'leaderboardModal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    ['menuModal', 'pauseModal', 'upgradeModal', 'endModal', 'leaderboardModal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
   }
 
   updateLockHint() {
     const el = document.getElementById('lockHint');
-    el.classList.toggle('hidden', this.screen !== 'game' || this.pointerLocked);
+    el.classList.toggle('hidden', this.screen !== 'game' || this.paused || this.fpsActive);
+    this.canvas.classList.toggle('fps-active', this.screen === 'game' && !this.paused && this.fpsActive);
+  }
+
+  openPauseMenu() {
+    if (this.screen !== 'game') return;
+    this.paused = true;
+    this.fpsActive = false;
+    this.mouseDownLeft = false;
+    this.keys = {};
+    this._suppressUnlockPause = true;
+    if (document.pointerLockElement) {
+      try { document.exitPointerLock(); } catch (e) {}
+    }
+    setTimeout(() => { this._suppressUnlockPause = false; }, 120);
+    document.getElementById('pauseBiomeSelect').value = this.biomeId;
+    document.getElementById('pauseModal').classList.remove('hidden');
+    this.updateLockHint();
+  }
+
+  closePauseMenu(reLock = true) {
+    if (this.screen !== 'game') return;
+    this.paused = false;
+    document.getElementById('pauseModal').classList.add('hidden');
+    if (reLock) this.requestFPSLock();
+    else this.updateLockHint();
+  }
+
+  togglePauseMenu() {
+    if (this.screen !== 'game') return;
+    const now = performance.now();
+    if (now - this._lastEscTime < 180) return;
+    this._lastEscTime = now;
+    if (this.paused) this.closePauseMenu(true);
+    else this.openPauseMenu();
   }
 
   log(msg, cls = '') {
@@ -1555,67 +1635,107 @@ TS3D.Game3D = class Game3D {
   }
 
   requestFPSLock() {
-    if (this.screen !== 'game') return;
+    if (this.screen !== 'game' || this.paused) return;
     this.audio.unlock();
+    // Immediately engage seamless 360° FPS mouse-look (works even inside Streamlit sandboxed iframes!)
+    this.fpsActive = true;
+    this.player.hasMousePos = false;
+    this.updateLockHint();
+
+    // Also request native Pointer Lock when supported & permitted by browser/iframe
     if (this.canvas.requestPointerLock) {
-      try { this.canvas.requestPointerLock(); } catch (e) {}
+      try {
+        const res = this.canvas.requestPointerLock();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch (e) {}
     }
   }
 
   bindEvents() {
     document.addEventListener('pointerlockchange', () => {
+      const wasLocked = this.pointerLocked;
       this.pointerLocked = document.pointerLockElement === this.canvas;
-      this.mouseDownLeft = false;
-      this.updateLockHint();
+      if (this.pointerLocked) {
+        this.fpsActive = true;
+        this.updateLockHint();
+      } else if (wasLocked && this.screen === 'game' && !this.paused && !this._suppressUnlockPause) {
+        // Browser consumed ESC to release Pointer Lock -> automatically open ESC Pause Menu!
+        this.openPauseMenu();
+      } else {
+        this.updateLockHint();
+      }
     });
 
     document.getElementById('lockHint').onclick = () => this.requestFPSLock();
 
     this.canvas.addEventListener('mousedown', (ev) => {
-      if (this.screen !== 'game') return;
+      if (this.screen !== 'game' || this.paused) return;
       this.audio.unlock();
+      if (!this.fpsActive) this.requestFPSLock();
       if (ev.button === 0) {
-        if (!this.pointerLocked) this.requestFPSLock();
         this.mouseDownLeft = true;
         this.firePlayerWeapon();
       } else if (ev.button === 2) {
-        if (this.pointerLocked) {
-          this.handleInteract();
-        } else {
-          // Non-pointer-lock drag look fallback
-          this.player.draggingLook = true;
-          this.player.lastMouseX = ev.clientX;
-          this.player.lastMouseY = ev.clientY;
-        }
+        this.handleInteract();
       }
     });
 
     window.addEventListener('mouseup', (ev) => {
       if (ev.button === 0) this.mouseDownLeft = false;
-      if (ev.button === 2) this.player.draggingLook = false;
     });
 
     this.canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
     window.addEventListener('mousemove', (ev) => {
-      if (this.screen !== 'game' || this.paused) return;
+      if (this.screen !== 'game' || this.paused || !this.fpsActive) return;
+
+      const sens = 0.0024 * this.player.mouseSens;
+      const ySign = this.player.invertY ? -1 : 1;
+
       if (this.pointerLocked) {
-        this.player.yaw   -= ev.movementX * 0.0022;
-        this.player.pitch = Math.max(-1.25, Math.min(1.15, this.player.pitch - ev.movementY * 0.0022));
-      } else if (this.player.draggingLook) {
-        const dx = ev.clientX - this.player.lastMouseX;
-        const dy = ev.clientY - this.player.lastMouseY;
-        this.player.lastMouseX = ev.clientX; this.player.lastMouseY = ev.clientY;
-        this.player.yaw   -= dx * 0.0045;
-        this.player.pitch = Math.max(-1.25, Math.min(1.15, this.player.pitch - dy * 0.0045));
+        this.player.yaw   -= ev.movementX * sens;
+        this.player.pitch = Math.max(-1.25, Math.min(1.15, this.player.pitch - ev.movementY * sens * ySign));
+      } else {
+        // Seamless Free-Mouse 360° Look (works natively inside Streamlit iframe without holding clicks!)
+        this.player.cursorNormX = ev.clientX / Math.max(1, window.innerWidth);
+        if (!this.player.hasMousePos) {
+          this.player.lastMouseX = ev.clientX;
+          this.player.lastMouseY = ev.clientY;
+          this.player.hasMousePos = true;
+          return;
+        }
+        const dx = (typeof ev.movementX === 'number' && Math.abs(ev.movementX) < 180)
+          ? ev.movementX
+          : (ev.clientX - this.player.lastMouseX);
+        const dy = (typeof ev.movementY === 'number' && Math.abs(ev.movementY) < 180)
+          ? ev.movementY
+          : (ev.clientY - this.player.lastMouseY);
+        this.player.lastMouseX = ev.clientX;
+        this.player.lastMouseY = ev.clientY;
+
+        this.player.yaw   -= dx * sens * 1.45;
+        this.player.pitch = Math.max(-1.25, Math.min(1.15, this.player.pitch - dy * sens * 1.25 * ySign));
       }
     });
 
     window.addEventListener('keydown', (ev) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       const k = ev.key.toLowerCase();
+
+      // ESC opens/closes Pause Menu (or closes Leaderboard modal if open)
+      if (k === 'escape') {
+        ev.preventDefault();
+        const lbModal = document.getElementById('leaderboardModal');
+        if (lbModal && !lbModal.classList.contains('hidden')) {
+          lbModal.classList.add('hidden');
+          return;
+        }
+        if (this.screen === 'game') this.togglePauseMenu();
+        return;
+      }
+
       this.keys[k] = true;
-      if (this.screen !== 'game') return;
+      if (this.screen !== 'game' || this.paused) return;
 
       if (k === ' ') ev.preventDefault();
       if (['1', '2', '3', '4', '5'].includes(k)) {
@@ -1699,9 +1819,44 @@ TS3D.Game3D = class Game3D {
       fb.textContent = res.mode === 'global' ? '🌐 Enviado ao Ranking Global!' : '💾 Salvo no Ranking Local!';
     };
 
+    // ESC Pause Menu Controls
+    document.getElementById('btnEscMenu').onclick = () => this.togglePauseMenu();
+    document.getElementById('btnResumeGame').onclick = () => this.closePauseMenu(true);
+    document.getElementById('btnPauseNewMap').onclick = () => { this.resetCampaign(true); this.requestFPSLock(); };
+    document.getElementById('btnPauseLeaderboard').onclick = () => this.openLeaderboard();
+    document.getElementById('btnPauseMainMenu').onclick = () => {
+      this.paused = false; this.fpsActive = false;
+      this.hideAllModals(); this.screen = 'menu';
+      document.getElementById('menuModal').classList.remove('hidden');
+      this.updateLockHint();
+    };
+
+    const sensSlider = document.getElementById('sensSlider');
+    const sensLbl = document.getElementById('sensValLabel');
+    sensSlider.value = String(this.player.mouseSens);
+    sensLbl.textContent = `${this.player.mouseSens.toFixed(1)}×`;
+    sensSlider.oninput = (e) => {
+      this.player.mouseSens = Number(e.target.value);
+      sensLbl.textContent = `${this.player.mouseSens.toFixed(1)}×`;
+      localStorage.setItem('ts_doom3d_sens', String(this.player.mouseSens));
+    };
+
+    const invBtn = document.getElementById('btnInvertY');
+    const syncInv = () => {
+      invBtn.textContent = this.player.invertY ? 'ON' : 'OFF';
+      invBtn.classList.toggle('active', this.player.invertY);
+    };
+    syncInv();
+    invBtn.onclick = () => {
+      this.player.invertY = !this.player.invertY;
+      localStorage.setItem('ts_doom3d_inverty', this.player.invertY ? '1' : '0');
+      syncInv();
+    };
+
     const setBiome = (id) => {
       this.biomeId = id;
       document.getElementById('biomeSelect').value = id;
+      document.getElementById('pauseBiomeSelect').value = id;
       document.querySelectorAll('.biome-card').forEach(el => el.classList.toggle('selected', el.dataset.biome === id));
       this.props = this.generateBiomeProps(this.grid, this.path, this.biomeId, this.mapSeed);
       this.rebuild3DEnvironment();
@@ -1710,6 +1865,7 @@ TS3D.Game3D = class Game3D {
     };
     document.querySelectorAll('.biome-card').forEach(el => { el.onclick = () => setBiome(el.dataset.biome); });
     document.getElementById('biomeSelect').onchange = (e) => setBiome(e.target.value);
+    document.getElementById('pauseBiomeSelect').onchange = (e) => setBiome(e.target.value);
 
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
