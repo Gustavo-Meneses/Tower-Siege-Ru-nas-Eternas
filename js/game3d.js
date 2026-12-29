@@ -12,29 +12,9 @@ TS3D.Game3D = class Game3D {
     this.lb = new TS3D.LeaderboardManager();
 
     this.biomeId = 'ruins';
-    this.quality = 'high';  // high (Equilibrado - padrão leve) | low (Turbo) | ultra (Sombras)
-    TS3D.WorldBuilder.outlinesEnabled = true;
+    this.quality = 'ultra'; // ultra | high | low
     this.screen = 'menu';   // menu | game | upgrade | gameover | victory
     this.paused = false;
-
-    // Pre-allocated scratch vectors (ZERO per-frame GC allocations!)
-    this._v3a = new THREE.Vector3();
-    this._v3b = new THREE.Vector3();
-    this._v3c = new THREE.Vector3();
-    this._v3up = new THREE.Vector3(0, 1, 0);
-    this._v2zero = new THREE.Vector2(0, 0);
-    this._mat4 = new THREE.Matrix4();
-
-    // Throttling & DOM diff caches (eliminates 60fps DOM thrashing!)
-    this._radarAcc = 0;
-    this._spellUiAcc = 0;
-    this._fpsFrames = 0;
-    this._fpsTime = performance.now();
-    this._lastPromptHtml = '';
-    this._lastCrosshairCls = 'crosshair';
-    this._hudCache = {};
-    this._fxPool = [];
-    this._maxFxParticles = 84;
 
     // Player FPS Transform & State
     this.player = {
@@ -61,7 +41,6 @@ TS3D.Game3D = class Game3D {
     this.grid = [];
     this.path = [];
     this.props = [];
-    for (const e of this.enemies) { if (e.mesh && e.mesh.userData.bodyMat) e.mesh.userData.bodyMat.dispose(); }
     this.towers = [];
     this.enemies = [];
     this.projectiles = [];
@@ -94,9 +73,9 @@ TS3D.Game3D = class Game3D {
   initThree() {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(1.0);
-    this.renderer.shadowMap.enabled = false;
-    this.renderer.shadowMap.type = THREE.BasicShadowMap;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.12, 300);
@@ -124,13 +103,14 @@ TS3D.Game3D = class Game3D {
     this.sunLight = new THREE.DirectionalLight(0xffdfb0, 1.0);
     this.sunLight.position.set(22, 42, 14);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(512, 512);
+    this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.left = -40; this.sunLight.shadow.camera.right = 40;
     this.sunLight.shadow.camera.top = 36;   this.sunLight.shadow.camera.bottom = -36;
     this.scene.add(this.ambientLight, this.hemiLight, this.sunLight);
 
-    // Boosted Hemisphere fill replaces dynamic player PointLight (zero fragment overhead!)
-    this.hemiLight.intensity = 0.68;
+    // Subtle player headlamp light so nearby terrain & towers always read crisply
+    this.playerLight = new THREE.PointLight(0xffddaa, 0.65, 18);
+    this.camera.add(this.playerLight);
 
     this.raycaster = new THREE.Raycaster();
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -239,7 +219,6 @@ TS3D.Game3D = class Game3D {
   clearGroup(group) {
     while (group.children.length > 0) {
       const obj = group.children[0];
-      TS3D.WorldBuilder.disposeObject(obj);
       group.remove(obj);
     }
   }
@@ -265,80 +244,69 @@ TS3D.Game3D = class Game3D {
     this.skyDome.position.set(W / 2, -4, H / 2);
     this.envGroup.add(this.skyDome);
 
-    // 1. Hand-Painted Anime Cel-Shaded Ground Plane (properly tagged for VRAM disposal)
+    // 1. Hand-Painted Anime Cel-Shaded Ground Plane
     const groundTex = TS3D.WorldBuilder.makeGroundTexture(biome);
-    const groundMat = TS3D.WorldBuilder.toonMat({ map: groundTex });
-    groundMat.userData.disposeMap = true;
-    const ground = new THREE.Mesh(TS3D.WorldBuilder.geo('env_ground', () => new THREE.PlaneGeometry(W, H)), groundMat);
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(W, H),
+      TS3D.WorldBuilder.toonMat({ map: groundTex })
+    );
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(W / 2, 0, H / 2);
     ground.receiveShadow = true;
-    ground.userData.disposeMat = true;
     this.envGroup.add(ground);
 
-    // 2. INSTANCED Hand-Painted Cobblestone Road (2 draw calls total instead of 70!)
+    // 2. Hand-Painted Anime Cobblestone Raised Road Slabs along path
     const roadTex = TS3D.WorldBuilder.makeRoadTexture(biome);
     const roadMat = TS3D.WorldBuilder.toonMat({ map: roadTex });
-    roadMat.userData.disposeMap = true;
-    const curbMat = TS3D.WorldBuilder.sharedToon(biome.roadTrim);
-
-    const slabInst = new THREE.InstancedMesh(
-      TS3D.WorldBuilder.geo('env_rslab', () => new THREE.BoxGeometry(T * 0.88, 0.14, T * 0.88)),
-      roadMat, this.path.length
-    );
-    const curbInst = new THREE.InstancedMesh(
-      TS3D.WorldBuilder.geo('env_rcurb', () => new THREE.BoxGeometry(T * 0.98, 0.08, T * 0.98)),
-      curbMat, this.path.length
-    );
-    slabInst.receiveShadow = true;
-    slabInst.userData.disposeMat = true;
+    const curbMat = TS3D.WorldBuilder.toonMat({ color: biome.roadTrim });
 
     for (let i = 0; i < this.path.length; i++) {
       const [c, r] = this.path[i];
       const wx = (c + 0.5) * T, wz = (r + 0.5) * T;
-      this._mat4.makeTranslation(wx, 0.07, wz);
-      slabInst.setMatrixAt(i, this._mat4);
-      this._mat4.makeTranslation(wx, 0.04, wz);
-      curbInst.setMatrixAt(i, this._mat4);
-    }
-    slabInst.instanceMatrix.needsUpdate = true;
-    curbInst.instanceMatrix.needsUpdate = true;
-    this.envGroup.add(slabInst, curbInst);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(T * 0.88, 0.14, T * 0.88), roadMat);
+      slab.position.set(wx, 0.07, wz);
+      slab.receiveShadow = true;
+      this.envGroup.add(slab);
 
-    // 3. Anime Citadel Perimeter Walls + INSTANCED Battlements (1 draw call instead of 96!)
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(T * 0.98, 0.08, T * 0.98), curbMat);
+      trim.position.set(wx, 0.04, wz);
+      this.envGroup.add(trim);
+    }
+
+    // 3. Anime Citadel Perimeter Walls + Battlement Merlons (Ameias)
     const brickTex = TS3D.WorldBuilder.makeBrickTexture(biome);
     const wallMat = TS3D.WorldBuilder.toonMat({ map: brickTex });
-    wallMat.userData.disposeMap = true;
+    const merlonMat = TS3D.WorldBuilder.toonMat({ color: biome.wallAccent || 0x48547a });
     const wallH = 5.6;
     const walls = [
-      ['w_ns', W / 2, wallH / 2, -0.8, W + 2, wallH, 1.6],
-      ['w_ns', W / 2, wallH / 2, H + 0.8, W + 2, wallH, 1.6],
-      ['w_ew', -0.8, wallH / 2, H / 2, 1.6, wallH, H + 2],
-      ['w_ew', W + 0.8, wallH / 2, H / 2, 1.6, wallH, H + 2],
+      [W / 2, wallH / 2, -0.8, W + 2, wallH, 1.6],
+      [W / 2, wallH / 2, H + 0.8, W + 2, wallH, 1.6],
+      [-0.8, wallH / 2, H / 2, 1.6, wallH, H + 2],
+      [W + 0.8, wallH / 2, H / 2, 1.6, wallH, H + 2],
     ];
-    walls.forEach(([gk, x, y, z, sx, sy, sz], idx) => {
-      const m = new THREE.Mesh(TS3D.WorldBuilder.geo(gk, () => new THREE.BoxGeometry(sx, sy, sz)), wallMat);
+    for (const [x, y, z, sx, sy, sz] of walls) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), wallMat);
       m.position.set(x, y, z); m.receiveShadow = true;
-      if (idx === 0) m.userData.disposeMat = true;
       this.envGroup.add(m);
-    });
+    }
+    // Stylized castle battlements along top of walls so the anime sky frames cleanly over them
+    const merlonGeo = new THREE.BoxGeometry(1.7, 1.15, 1.75);
+    for (let x = 2; x < W; x += 4) {
+      for (const z of [-0.8, H + 0.8]) {
+        const mb = TS3D.WorldBuilder.addInkEdges(new THREE.Mesh(merlonGeo, merlonMat));
+        mb.position.set(x, wallH + 0.55, z);
+        this.envGroup.add(mb);
+      }
+    }
+    for (let z = 2; z < H; z += 4) {
+      for (const x of [-0.8, W + 0.8]) {
+        const mb = TS3D.WorldBuilder.addInkEdges(new THREE.Mesh(merlonGeo, merlonMat));
+        mb.position.set(x, wallH + 0.55, z);
+        this.envGroup.add(mb);
+      }
+    }
 
-    const merlonCoords = [];
-    for (let x = 2; x < W; x += 4) { merlonCoords.push([x, -0.8], [x, H + 0.8]); }
-    for (let z = 2; z < H; z += 4) { merlonCoords.push([-0.8, z], [W + 0.8, z]); }
-    const merlonInst = new THREE.InstancedMesh(
-      TS3D.WorldBuilder.geo('env_merlon', () => new THREE.BoxGeometry(1.7, 1.15, 1.75)),
-      TS3D.WorldBuilder.sharedToon(biome.wallAccent || 0x48547a),
-      merlonCoords.length
-    );
-    merlonCoords.forEach(([mx, mz], i) => {
-      this._mat4.makeTranslation(mx, wallH + 0.55, mz);
-      merlonInst.setMatrixAt(i, this._mat4);
-    });
-    merlonInst.instanceMatrix.needsUpdate = true;
-    this.envGroup.add(merlonInst);
-
-    // 4. Start Portal & End Castle Gate (glow halos instead of heavy PointLights)
+    // 4. Start Portal (Glowing Green Rift) & End Castle Gate (Glowing Red Sanctum)
     const [sc, sr] = this.path[0];
     const [ec, er] = this.path[this.path.length - 1];
     this._build3DGate((sc + 0.5) * T, (sr + 0.5) * T, 0x34d399, true);
@@ -352,8 +320,8 @@ TS3D.Game3D = class Game3D {
       this.propGroup.add(mesh);
     }
 
-    // 6. Soft Glowing Anime Sparkle Particles (scaled by quality mode, properly disposed on switch)
-    const pCount = this.quality === 'low' ? 75 : this.quality === 'high' ? 120 : 165;
+    // 6. Soft Glowing Anime Sparkle / Firefly / Snowflake Particles (replaces blocky squares!)
+    const pCount = 220;
     const pos = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
       pos[i * 3]     = Math.random() * W;
@@ -372,35 +340,31 @@ TS3D.Game3D = class Game3D {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    pMat.userData.disposeMap = true;
     this.atmoPoints = new THREE.Points(pGeo, pMat);
-    this.atmoPoints.userData.disposeGeo = true;
-    this.atmoPoints.userData.disposeMat = true;
     this.envGroup.add(this.atmoPoints);
   }
 
   _build3DGate(x, z, colorHex, isPortal) {
     const g = new THREE.Group();
-    const stone = TS3D.WorldBuilder.getTowerStoneMat(0xa2a7c4);
-    const colGeo = TS3D.WorldBuilder.geo('gate_col', () => new THREE.BoxGeometry(1.0, 5.2, 1.0));
+    const stone = TS3D.WorldBuilder.toonMat({ map: TS3D.WorldBuilder.makeTowerStoneTexture(), color: 0xa2a7c4 });
     for (const dz of [-1.45, 1.45]) {
-      const col = TS3D.WorldBuilder.addInkEdges(new THREE.Mesh(colGeo, stone), 'gate_col');
+      const col = TS3D.WorldBuilder.addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(1.0, 5.2, 1.0), stone));
       col.position.set(0, 2.6, dz); col.castShadow = true; g.add(col);
     }
-    const lintel = TS3D.WorldBuilder.addInkEdges(new THREE.Mesh(TS3D.WorldBuilder.geo('gate_lin', () => new THREE.BoxGeometry(1.35, 1.15, 4.3)), stone), 'gate_lin');
+    const lintel = TS3D.WorldBuilder.addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.15, 4.3), stone));
     lintel.position.set(0, 5.4, 0); g.add(lintel);
 
     const rift = new THREE.Mesh(
-      TS3D.WorldBuilder.geo('gate_rift', () => new THREE.PlaneGeometry(2.2, 4.4)),
-      TS3D.WorldBuilder.basicMat(colorHex, { side: THREE.DoubleSide, transparent: true, opacity: 0.52 })
+      new THREE.PlaneGeometry(2.2, 4.4),
+      new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.52 })
     );
     rift.rotation.y = Math.PI / 2;
     rift.position.set(0, 2.3, 0);
     g.add(rift);
 
-    const halo = TS3D.WorldBuilder.createGlowHalo(colorHex, 5.5, 0.55);
-    halo.position.set(isPortal ? 0.6 : -0.6, 2.6, 0);
-    g.add(halo);
+    const light = new THREE.PointLight(colorHex, 2.2, 18);
+    light.position.set(isPortal ? 1.5 : -1.5, 3.0, 0);
+    g.add(light);
 
     g.position.set(x, 0, z);
     this.envGroup.add(g);
@@ -439,7 +403,6 @@ TS3D.Game3D = class Game3D {
 
     this.clearGroup(this.towerGroup);
     this.clearGroup(this.enemyGroup);
-    this._fxPool.length = 0;
     this.clearGroup(this.fxGroup);
     this.worldLabels.innerHTML = '';
 
@@ -472,8 +435,6 @@ TS3D.Game3D = class Game3D {
       this.hideAllModals();
       this.updateLockHint();
     }
-    this._hudCache = {};
-    this._lastPromptHtml = '';
     this.renderHotbar();
     this.renderRelics();
     this.syncBossBar();
@@ -535,8 +496,8 @@ TS3D.Game3D = class Game3D {
 
     const boltColor = explosive ? 0xff5a1f : 0xffd966;
     const mesh = new THREE.Mesh(
-      TS3D.WorldBuilder.geo(explosive ? 'proj_exp' : 'proj_pl', () => new THREE.SphereGeometry(explosive ? 0.22 : 0.14, 6, 6)),
-      TS3D.WorldBuilder.basicMat(boltColor)
+      new THREE.SphereGeometry(explosive ? 0.22 : 0.14, 8, 8),
+      new THREE.MeshBasicMaterial({ color: boltColor })
     );
     mesh.position.copy(start);
     this.fxGroup.add(mesh);
@@ -557,93 +518,77 @@ TS3D.Game3D = class Game3D {
   }
 
   // ── Proximity Crosshair Raycast for Building / Upgrading / Clearing ──
-  _setCrosshairUI(cls, html) {
-    if (cls !== this._lastCrosshairCls) {
-      document.getElementById('crosshair').className = cls;
-      this._lastCrosshairCls = cls;
-    }
-    if (html !== this._lastPromptHtml) {
-      const prompt = document.getElementById('contextPrompt');
-      if (html) {
-        prompt.innerHTML = html;
-        prompt.classList.add('visible');
-      } else {
-        prompt.classList.remove('visible');
-      }
-      this._lastPromptHtml = html;
-    }
-  }
-
   updateCrosshairTargeting() {
     const T = TS3D.CONFIG.TILE;
-    this.raycaster.setFromCamera(this._v2zero, this.camera);
+    const ch = document.getElementById('crosshair');
+    const prompt = document.getElementById('contextPrompt');
+    this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
 
+    // 1. Check if aiming directly at an enemy (highlight crosshair red!)
     let aimedEnemy = false;
     const ray = this.raycaster.ray;
     for (const e of this.enemies) {
       if (!e.alive) continue;
-      this._v3a.set(e.x, e.y + 1.15 * e.scale, e.z);
-      if (ray.distanceToPoint(this._v3a) < 1.05 * e.scale) { aimedEnemy = true; break; }
+      const center = new THREE.Vector3(e.x, e.y + 1.15 * e.scale, e.z);
+      if (ray.distanceToPoint(center) < 1.05 * e.scale) { aimedEnemy = true; break; }
     }
 
-    const hitGround = ray.intersectPlane(this.groundPlane, this._v3b);
-    if (hitGround) {
-      if (!this.aimWorldPoint) this.aimWorldPoint = new THREE.Vector3();
-      this.aimWorldPoint.copy(this._v3b);
-    } else {
-      this.aimWorldPoint = null;
-    }
+    // 2. Intersect ground plane for grid cell targeting
+    const hitPt = new THREE.Vector3();
+    const hitGround = this.raycaster.ray.intersectPlane(this.groundPlane, hitPt);
+    this.aimWorldPoint = hitGround ? hitPt.clone() : null;
 
     this.blueprint.visible = false;
+    ch.className = 'crosshair' + (aimedEnemy ? ' enemy' : '');
+    prompt.classList.remove('visible');
     this.aimInfo = { type: 'none' };
-    let nextCls = 'crosshair' + (aimedEnemy ? ' enemy' : '');
-    let nextHtml = '';
 
-    if (!hitGround) { this._setCrosshairUI(nextCls, ''); return; }
+    if (!hitGround) return;
 
-    const col = Math.floor(this._v3b.x / T);
-    const row = Math.floor(this._v3b.z / T);
-    if (col < 0 || col >= TS3D.CONFIG.GRID_W || row < 0 || row >= TS3D.CONFIG.GRID_H) {
-      this._setCrosshairUI(nextCls, ''); return;
-    }
+    const col = Math.floor(hitPt.x / T);
+    const row = Math.floor(hitPt.z / T);
+    if (col < 0 || col >= TS3D.CONFIG.GRID_W || row < 0 || row >= TS3D.CONFIG.GRID_H) return;
 
     const wx = (col + 0.5) * T, wz = (row + 0.5) * T;
     const dist = Math.hypot(wx - this.player.x, wz - this.player.z);
     const inReach = dist <= TS3D.CONFIG.BUILD_REACH;
     const cell = this.grid[row][col];
 
+    // Case A: Looking at an existing Tower
     if (cell && cell.isTower) {
       const spec = TS3D.CONFIG.TOWERS[cell.type];
       const upgCost = this.getUpgradeCost(cell);
       const refund = Math.round(cell.spent * TS3D.CONFIG.SELL_RATIO);
       this.aimInfo = { type: 'tower', tower: cell, inReach, dist };
       if (inReach) {
-        nextCls = 'crosshair build-ok';
+        ch.className = 'crosshair build-ok';
         const upgHtml = cell.level >= TS3D.CONFIG.MAX_TOWER_LEVEL
           ? '★ MÁX'
           : `<span class="key-pill">F</span> Evoluir (${upgCost}g)`;
-        nextHtml = `${spec.icon} <b>${spec.name} Nv.${cell.level}</b> · ${upgHtml} · <span class="key-pill">V</span> Vender (+${refund}g)`;
+        prompt.innerHTML = `${spec.icon} <b>${spec.name} Nv.${cell.level}</b> · ${upgHtml} · <span class="key-pill">V</span> Vender (+${refund}g)`;
       } else {
-        nextHtml = `${spec.icon} ${spec.name} Nv.${cell.level} · 📍 Aproxime-se (${Math.round(dist)}m / ${TS3D.CONFIG.BUILD_REACH}m)`;
+        prompt.innerHTML = `${spec.icon} ${spec.name} Nv.${cell.level} · 📍 Aproxime-se (${Math.round(dist)}m / ${TS3D.CONFIG.BUILD_REACH}m)`;
       }
-      this._setCrosshairUI(nextCls, nextHtml);
+      prompt.classList.add('visible');
       return;
     }
 
+    // Case B: Looking at a clearable Scenery Prop
     if (cell && cell.isProp) {
       this.aimInfo = { type: 'prop', prop: cell, inReach, dist };
       if (cell.clearable) {
         if (inReach) {
-          nextCls = 'crosshair build-ok';
-          nextHtml = `${cell.icon} <b>${cell.name}</b> · <span class="key-pill">F</span> Remover (${cell.clearCost}g)`;
+          ch.className = 'crosshair build-ok';
+          prompt.innerHTML = `${cell.icon} <b>${cell.name}</b> · <span class="key-pill">F</span> Remover (${cell.clearCost}g)`;
         } else {
-          nextHtml = `${cell.icon} ${cell.name} · 📍 Aproxime-se para remover (${cell.clearCost}g)`;
+          prompt.innerHTML = `${cell.icon} ${cell.name} · 📍 Aproxime-se para remover (${cell.clearCost}g)`;
         }
+        prompt.classList.add('visible');
       }
-      this._setCrosshairUI(nextCls, nextHtml);
       return;
     }
 
+    // Case C: Free buildable cell & tower blueprint selected!
     if (cell === 0 && this.selectedTowerType) {
       const spec = TS3D.CONFIG.TOWERS[this.selectedTowerType];
       const cost = this.getCost(spec.cost);
@@ -659,17 +604,17 @@ TS3D.Game3D = class Game3D {
       this.blueprint.userData.tileMat.color.setHex(colHex);
       this.aimInfo = { type: 'build', col, row, inReach, canAfford, cost, dist };
 
-      if (!aimedEnemy) nextCls = 'crosshair ' + (ok ? 'build-ok' : 'build-far');
+      if (!aimedEnemy) ch.className = 'crosshair ' + (ok ? 'build-ok' : 'build-far');
 
       if (ok) {
-        nextHtml = `${spec.icon} <b>${spec.name}</b> (${cost}g) · <span class="key-pill">Botão Dir.</span> ou <span class="key-pill">F</span> Construir`;
+        prompt.innerHTML = `${spec.icon} <b>${spec.name}</b> (${cost}g) · <span class="key-pill">Botão Dir.</span> ou <span class="key-pill">F</span> Construir`;
       } else if (!inReach) {
-        nextHtml = `📍 Corra até este ponto da estrada! (${Math.round(dist)}m / ${TS3D.CONFIG.BUILD_REACH}m)`;
+        prompt.innerHTML = `📍 Corra até este ponto da estrada! (${Math.round(dist)}m / ${TS3D.CONFIG.BUILD_REACH}m)`;
       } else {
-        nextHtml = `💰 Ouro insuficiente para ${spec.name} (${cost}g)`;
+        prompt.innerHTML = `💰 Ouro insuficiente para ${spec.name} (${cost}g)`;
       }
+      prompt.classList.add('visible');
     }
-    this._setCrosshairUI(nextCls, nextHtml);
   }
 
   // Interact key (F or Right Click)
@@ -769,8 +714,8 @@ TS3D.Game3D = class Game3D {
         const d = i === 0 ? 0 : 2.5 + Math.random() * 3.5;
         const tx = cx + Math.cos(ang) * d, tz = cz + Math.sin(ang) * d;
         const mesh = new THREE.Mesh(
-          TS3D.WorldBuilder.geo('fx_meteor', () => new THREE.DodecahedronGeometry(0.95, 0)),
-          TS3D.WorldBuilder.basicMat(0xff7b24)
+          new THREE.DodecahedronGeometry(0.95, 0),
+          new THREE.MeshBasicMaterial({ color: 0xff7b24 })
         );
         mesh.position.set(tx + 8, 28, tz - 6);
         this.fxGroup.add(mesh);
@@ -932,7 +877,6 @@ TS3D.Game3D = class Game3D {
 
     if (enemy.hp <= 0) {
       enemy.alive = false;
-      if (enemy.mesh.userData.bodyMat) enemy.mesh.userData.bodyMat.dispose();
       this.enemyGroup.remove(enemy.mesh);
       const mult = (enemy.goldMarked || this.edictTimer > 0) ? 2 : 1;
       const earned = enemy.reward * mult;
@@ -959,37 +903,24 @@ TS3D.Game3D = class Game3D {
   }
 
   spawnBurst(x, y, z, colorHex, count = 14) {
-    const maxCap = this.quality === 'low' ? 36 : this._maxFxParticles;
-    const budget = Math.min(this.quality === 'low' ? Math.ceil(count * 0.5) : count, maxCap - this.fxParticles.length);
-    if (budget <= 0) return;
-
-    const geo = TS3D.WorldBuilder.geo('fx_part', () => new THREE.BoxGeometry(0.18, 0.18, 0.18));
-    const mat = TS3D.WorldBuilder.basicMat(colorHex);
-    for (let i = 0; i < budget; i++) {
-      let m = this._fxPool.pop();
-      if (!m) {
-        m = new THREE.Mesh(geo, mat);
-        this.fxGroup.add(m);
-      } else {
-        m.material = mat;
-        m.visible = true;
-      }
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), mat);
       m.position.set(x, y, z);
-      m.scale.setScalar(1);
+      this.fxGroup.add(m);
       const ang = Math.random() * Math.PI * 2;
       const spd = 2.5 + Math.random() * 8;
       this.fxParticles.push({
         mesh: m,
         vx: Math.cos(ang) * spd, vy: 2.5 + Math.random() * 6, vz: Math.sin(ang) * spd,
-        life: 0.32 + Math.random() * 0.30,
+        life: 0.35 + Math.random() * 0.35,
       });
     }
   }
 
   spawnBoltLine(p1, p2, colorHex = 0xd8b4fe) {
     const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
-    const line = new THREE.Line(geo, TS3D.WorldBuilder.lineMat(colorHex));
-    line.userData.disposeGeo = true;
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: colorHex }));
     this.fxGroup.add(line);
     this.bolts3d.push({ line, life: 0.22 });
   }
@@ -1003,53 +934,32 @@ TS3D.Game3D = class Game3D {
     this.floatingTexts.push({ el, x, y, z, life: 0.72 });
   }
 
-  // ── Main 60 FPS Loop (Throttled Radar + Live FPS Meter + Zero Idle Work) ──
+  // ── Main 60 FPS Loop ──
   loop(now) {
-    requestAnimationFrame((t) => this.loop(t));
-    if (document.hidden) { this._lastTime = now; return; }
-
     const dt = Math.min(0.05, (now - this._lastTime) / 1000);
     this._lastTime = now;
     const tSec = now / 1000;
-
-    // Live FPS Counter (updates twice per second)
-    this._fpsFrames++;
-    if (now - this._fpsTime >= 500) {
-      const fps = Math.round((this._fpsFrames * 1000) / (now - this._fpsTime));
-      this._fpsFrames = 0;
-      this._fpsTime = now;
-      const fpsEl = document.getElementById('hudFps');
-      const chip = document.getElementById('fpsChip');
-      if (fpsEl) fpsEl.textContent = String(fps);
-      if (chip) {
-        chip.classList.toggle('warn', fps < 45 && fps >= 25);
-        chip.classList.toggle('low', fps < 25);
-      }
-    }
 
     if (this.screen === 'game' && !this.paused) {
       this.updatePlayer(dt, tSec);
       this.updateGameplay(dt, tSec);
       this.updateCrosshairTargeting();
-    } else if (this.screen === 'menu') {
-      const W = TS3D.CONFIG.GRID_W * TS3D.CONFIG.TILE;
-      const H = TS3D.CONFIG.GRID_H * TS3D.CONFIG.TILE;
-      this.camera.position.set(W / 2 + Math.cos(tSec * 0.16) * 26, 17, H / 2 + Math.sin(tSec * 0.16) * 22);
-      this.camera.lookAt(W / 2, 1.5, H / 2);
-      this.weaponMesh.visible = false;
+    } else {
+      // Gentle scenic camera orbit on Menu screen
+      if (this.screen === 'menu') {
+        const W = TS3D.CONFIG.GRID_W * TS3D.CONFIG.TILE;
+        const H = TS3D.CONFIG.GRID_H * TS3D.CONFIG.TILE;
+        this.camera.position.set(W / 2 + Math.cos(tSec * 0.16) * 26, 17, H / 2 + Math.sin(tSec * 0.16) * 22);
+        this.camera.lookAt(W / 2, 1.5, H / 2);
+        this.weaponMesh.visible = false;
+      }
     }
 
     this.updateFX(dt, tSec);
-    if (this.floatingTexts.length > 0) this.updateFloatingLabels();
-
-    // Throttle 2D Radar redraw to ~12 FPS (huge CPU/compositor savings!)
-    this._radarAcc += dt;
-    if (this._radarAcc >= 0.08) {
-      this._radarAcc = 0;
-      this.drawRadar();
-    }
-
+    this.updateFloatingLabels();
+    this.drawRadar();
     this.renderer.render(this.scene, this.camera);
+    requestAnimationFrame((t) => this.loop(t));
   }
 
   updatePlayer(dt, tSec) {
@@ -1081,13 +991,13 @@ TS3D.Game3D = class Game3D {
 
     // Compute ground-projected Forward & Right directly from the camera's true world direction
     // Guarantees: W = Forward (toward crosshair), S = Back, D = Right, A = Left
-    const camFwd = this._v3a;
+    const camFwd = new THREE.Vector3();
     this.camera.getWorldDirection(camFwd);
     camFwd.y = 0;
     if (camFwd.lengthSq() > 1e-6) camFwd.normalize();
     else camFwd.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
 
-    const camRight = this._v3b.crossVectors(camFwd, this._v3up).normalize();
+    const camRight = new THREE.Vector3().crossVectors(camFwd, new THREE.Vector3(0, 1, 0)).normalize();
 
     let fwd = 0, strafe = 0;
     if (this.keys['w']) fwd += 1;
@@ -1101,7 +1011,7 @@ TS3D.Game3D = class Game3D {
 
     if (fwd !== 0 || strafe !== 0) {
       moving = true;
-      const moveVec = this._v3c.set(0, 0, 0)
+      const moveVec = new THREE.Vector3()
         .addScaledVector(camFwd, fwd)
         .addScaledVector(camRight, strafe);
       if (moveVec.lengthSq() > 1e-6) moveVec.normalize();
@@ -1184,10 +1094,9 @@ TS3D.Game3D = class Game3D {
         }
         // Spawn glowing lava crater
         const cr = new THREE.Mesh(
-          TS3D.WorldBuilder.geo('fx_crater', () => new THREE.CylinderGeometry(2.6, 2.8, 0.12, 12)),
+          new THREE.CylinderGeometry(2.6, 2.8, 0.12, 16),
           new THREE.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.78 })
         );
-        cr.userData.disposeMat = true;
         cr.position.set(m.tx, 0.16, m.tz);
         this.fxGroup.add(cr);
         this.lavaCraters.push({ mesh: cr, x: m.tx, z: m.tz, life: 4.0, tick: 0 });
@@ -1206,7 +1115,7 @@ TS3D.Game3D = class Game3D {
           if (e.alive && Math.hypot(e.x - c.x, e.z - c.z) <= 3.2) this.applyDamage(e, 28 + this.wave * 6, 'magic');
         }
       }
-      if (c.life <= 0) { c.mesh.material.dispose(); this.fxGroup.remove(c.mesh); this.lavaCraters.splice(i, 1); }
+      if (c.life <= 0) { this.fxGroup.remove(c.mesh); this.lavaCraters.splice(i, 1); }
     }
 
     // Spawn Enemies
@@ -1264,7 +1173,6 @@ TS3D.Game3D = class Game3D {
 
       if (e.pathIdx >= lastIdx) {
         e.alive = false;
-        if (e.mesh.userData.bodyMat) e.mesh.userData.bodyMat.dispose();
         this.enemyGroup.remove(e.mesh);
         this.lives = Math.max(0, this.lives - e.lives);
         this.audio.playGateHit();
@@ -1320,8 +1228,8 @@ TS3D.Game3D = class Game3D {
       for (let s = 0; s < stats.shots; s++) {
         const start = new THREE.Vector3(tw.x + (s === 1 ? 0.35 : 0), tw.mesh.userData.muzzleY, tw.z);
         const m = new THREE.Mesh(
-          TS3D.WorldBuilder.geo(tw.type === 'cannon' ? 'proj_can' : 'proj_tw', () => new THREE.SphereGeometry(tw.type === 'cannon' ? 0.28 : 0.16, 6, 6)),
-          TS3D.WorldBuilder.basicMat(spec.color)
+          new THREE.SphereGeometry(tw.type === 'cannon' ? 0.28 : 0.16, 6, 6),
+          new THREE.MeshBasicMaterial({ color: spec.color })
         );
         m.position.copy(start);
         this.fxGroup.add(m);
@@ -1401,11 +1309,7 @@ TS3D.Game3D = class Game3D {
     }
 
     this.syncBossBar();
-    this._spellUiAcc += dt;
-    if (this._spellUiAcc >= 0.12) {
-      this._spellUiAcc = 0;
-      this.syncSpellBar();
-    }
+    this.syncSpellBar();
     this.syncHUD();
   }
 
@@ -1462,20 +1366,12 @@ TS3D.Game3D = class Game3D {
       p.mesh.position.y = Math.max(0.1, p.mesh.position.y + p.vy * dt);
       p.mesh.position.z += p.vz * dt;
       p.mesh.scale.setScalar(Math.max(0.01, p.life * 2.2));
-      if (p.life <= 0) {
-        p.mesh.visible = false;
-        this._fxPool.push(p.mesh);
-        this.fxParticles.splice(i, 1);
-      }
+      if (p.life <= 0) { this.fxGroup.remove(p.mesh); this.fxParticles.splice(i, 1); }
     }
 
     for (let i = this.bolts3d.length - 1; i >= 0; i--) {
       this.bolts3d[i].life -= dt;
-      if (this.bolts3d[i].life <= 0) {
-        this.bolts3d[i].line.geometry.dispose();
-        this.fxGroup.remove(this.bolts3d[i].line);
-        this.bolts3d.splice(i, 1);
-      }
+      if (this.bolts3d[i].life <= 0) { this.fxGroup.remove(this.bolts3d[i].line); this.bolts3d.splice(i, 1); }
     }
 
     // Flickering Scenery Lights (Volcanoes, Ruin Arches, Crystals)
@@ -1514,7 +1410,7 @@ TS3D.Game3D = class Game3D {
       f.life -= 0.016;
       f.y += 0.032;
       if (f.life <= 0) { f.el.remove(); this.floatingTexts.splice(i, 1); continue; }
-      const v = this._v3a.set(f.x, f.y, f.z).project(this.camera);
+      const v = new THREE.Vector3(f.x, f.y, f.z).project(this.camera);
       if (v.z > 1) { f.el.style.display = 'none'; continue; }
       f.el.style.display = 'block';
       f.el.style.left = `${(v.x * 0.5 + 0.5) * W}px`;
@@ -1760,23 +1656,16 @@ TS3D.Game3D = class Game3D {
   }
 
   syncHUD() {
-    const c = this._hudCache;
-    const rem = this.waveActive ? (this.spawnQueue.length + this.enemies.length) : 0;
-    const waveStr = `${this.wave}/${TS3D.CONFIG.MAX_WAVES}`;
-    if (c.wave !== waveStr) { c.wave = waveStr; document.getElementById('hudWave').textContent = waveStr; }
-    if (c.lives !== this.lives) { c.lives = this.lives; document.getElementById('hudLives').textContent = this.lives; }
-    if (c.gold !== this.gold) { c.gold = this.gold; document.getElementById('hudGold').textContent = `${this.gold}g`; }
-    if (c.score !== this.score) { c.score = this.score; document.getElementById('hudScore').textContent = this.score.toLocaleString('pt-BR'); }
-    if (c.kills !== this.kills) { c.kills = this.kills; document.getElementById('hudKills').textContent = this.kills; }
-    if (c.rem !== rem) { c.rem = rem; document.getElementById('hudRem').textContent = rem; }
+    document.getElementById('hudWave').textContent = `${this.wave}/${TS3D.CONFIG.MAX_WAVES}`;
+    document.getElementById('hudLives').textContent = this.lives;
+    document.getElementById('hudGold').textContent = `${this.gold}g`;
+    document.getElementById('hudScore').textContent = this.score.toLocaleString('pt-BR');
+    document.getElementById('hudKills').textContent = this.kills;
+    document.getElementById('hudRem').textContent = this.waveActive ? (this.spawnQueue.length + this.enemies.length) : 0;
 
-    const wbState = `${this.waveActive}_${this.wave}`;
-    if (c.wb !== wbState) {
-      c.wb = wbState;
-      const wb = document.getElementById('btnStartWave');
-      wb.disabled = this.waveActive || this.wave >= TS3D.CONFIG.MAX_WAVES;
-      wb.textContent = this.waveActive ? `⚔️ Onda ${this.wave}...` : `⚔️ [G] Onda ${Math.min(TS3D.CONFIG.MAX_WAVES, this.wave + 1)}`;
-    }
+    const wb = document.getElementById('btnStartWave');
+    wb.disabled = this.waveActive || this.wave >= TS3D.CONFIG.MAX_WAVES;
+    wb.textContent = this.waveActive ? `⚔️ Onda ${this.wave}...` : `⚔️ [G] Onda ${Math.min(TS3D.CONFIG.MAX_WAVES, this.wave + 1)}`;
   }
 
   requestFPSLock() {
@@ -1942,15 +1831,12 @@ TS3D.Game3D = class Game3D {
       e.currentTarget.textContent = m ? '🔇 SFX' : '🔊 SFX';
     };
     document.getElementById('btnQuality').onclick = (e) => {
-      const order = ['high', 'low', 'ultra'];
-      const labels = { high: '✨ 3D: Equilibrado', low: '⚡ 3D: Turbo', ultra: '🔥 3D: Ultra' };
+      const order = ['ultra', 'high', 'low'];
+      const labels = { ultra: '✨ 3D: Ultra', high: '✨ 3D: Alto', low: '⚡ 3D: Leve' };
       this.quality = order[(order.indexOf(this.quality) + 1) % order.length];
-      TS3D.WorldBuilder.outlinesEnabled = this.quality !== 'low';
       this.renderer.shadowMap.enabled = this.quality === 'ultra';
-      this.renderer.setPixelRatio(this.quality === 'low' ? 0.85 : this.quality === 'high' ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.25));
-      this.rebuild3DEnvironment();
+      this.renderer.setPixelRatio(this.quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
       e.currentTarget.textContent = labels[this.quality];
-      this.log(`⚙️ Modo gráfico: ${labels[this.quality]}`, 'info');
     };
 
     document.getElementById('btnSubmitScore').onclick = async () => {
