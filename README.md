@@ -1,8 +1,8 @@
-# 🏰 Tower Siege: Ruínas Eternas — v3.1 Widescreen Citadel Edition
+# 🏰 Tower Siege: Ruínas Eternas — v3.2 Cockpit Edition Edition
 
 Jogo Tower Defense Roguelike 100% Web a **60 FPS nativos**, compatível com **GitHub Pages** e **Streamlit Cloud**.
 
-## ✨ Novidades da v3.1 Widescreen Citadel
+## ✨ Novidades da v3.2 Cockpit Edition
 - **Feitiços Ativos com Recarga (`Q` / `W` / `E`):**
   - `Q` **Chuva de Meteoros:** mira no mapa e invoca 5 meteoros mágicos que deixam crateras de lava com dano contínuo.
   - `W` **Nevasca Global:** congela todos os inimigos (-75% vel.), causa dano glacial e interrompe invocações de Necromantes/Lich.
@@ -41,7 +41,7 @@ Jogo Tower Defense Roguelike 100% Web a **60 FPS nativos**, compatível com **Gi
 └── assets/textures/           # Opcional: terrain.jpg e path.jpg (CC0)
 ```
 
-## 🖥️ Novidade da v3.1 — Layout Widescreen 3 Colunas (Zero Scroll)
+## 🖥️ Novidade da v3.2 — Layout Widescreen 3 Colunas (Zero Scroll)
 - Removido o limite de largura (`max-width`) que criava bordas pretas laterais em telas widescreen.
 - Layout travado em `100vw × 100vh` com **3 colunas** (Esquerda: Onda/Torres/Relíquias · Centro: Arena com redimensionamento dinâmico 14:10 + Feitiços · Direita: Comando Tático/Inspetor fixo + Crônicas da Batalha).
 - Todas as informações ficam 100% visíveis mesmo em **67% ou 100% de zoom** no navegador.
