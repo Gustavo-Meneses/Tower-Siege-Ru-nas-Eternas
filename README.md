@@ -1,10 +1,9 @@
-# 🔥 Tower Siege 3D: DOOM Citadel — v4.2 Anime Edition
+# 🔥 Tower Siege 3D: DOOM Citadel — v4.3 Turbo Anime Edition
 
-## ✨ Novidades da v4.2
-- **Estética Anime Cel-Shading 3D:** todos os modelos (torres, inimigos, árvores, montanhas, muralhas e Besta Rúnica FPS) agora usam `MeshToonMaterial` com rampa de 4 tons nítidos + **contornos ink escuros** (*inverted hull* & *comic edge lines*).
-- **Texturas 512×512 pintadas à mão:** grama estilizada com flores, fissuras de magma brilhantes, neve com reflexos, paralelepípedos com traço escuro, pedras esculpidas nas torres, ameias no topo das muralhas e partículas luminosas estreladas (adeus quadrados!).
-- **Céus 360° dinâmicos por bioma:**
-  - 🏰 **Ruínas Eternas:** Crepúsculo anime com **Lua Cheia gigante**, estrelas brilhantes, nuvens pintadas com luz dourada e montanhas ao redor do horizonte.
-  - 🌋 **Abismo Vulcânico:** **Eclipse Solar Carmesim** com coroa flamejante, nuvens incandescentes e picos vulcânicos.
-  - ❄️ **Fortaleza Glacial:** **Aurora Boreal** cortando o céu noturno, lua crescente e cordilheiras nevadas.
-- **HUD livre do botão "Manage app":** barra inferior elevada para que o feitiço `[R] Édito` fique 100% visível no Streamlit Cloud.
+## ⚡ Otimizações de RAM e FPS da v4.3
+- **Fim dos vazamentos de memória (Zero Memory Leaks):** pooling de partículas (`_fxPool`), cache global de geometrias e materiais (`WorldBuilder.geo`, `sharedToon`, `basicMat`) e `.dispose()` completo de materiais/texturas ao matar inimigos, limpar feitiços ou trocar bioma.
+- **Zero travamentos de shader (Shader Stutter):** removidos os `PointLight` dinâmicos de torres, portais e objetos do cenário (substituídos por halos aditivos leves em Sprite), evitando recompilação de shaders WebGL ao construir torres.
+- **Redução drástica de Draw Calls:** estrada de paralelepípedos, meios-fios e todas as ameias da fortaleza convertidos para `THREE.InstancedMesh` (de ~166 draw calls para apenas **3**).
+- **75% menos VRAM nas texturas:** Skydome 360° em `1024×512` (sem mipmaps) e texturas anime de terreno/estrada/muralha em `256×256`.
+- **Zero engasgos de DOM/Compositor:** removido `backdrop-filter: blur` sobre o WebGL, DOM atualizado apenas quando valores mudam, Radar limitado a 12 FPS, vetores reutilizados sem Garbage Collection e **contador de FPS ao vivo** no HUD.
+- **3 Perfis Gráficos no topo:** `✨ 3D: Equilibrado` (padrão rápido com contornos anime), `⚡ 3D: Turbo` (máximo FPS em PCs mais modestos) e `🔥 3D: Ultra` (com sombras).
