@@ -78,7 +78,7 @@ TS3D.Game3D = class Game3D {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.12, 180);
+    this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.12, 300);
     this.scene.add(this.camera);
 
     // Attach 3D DOOM-style Runic Crossbow directly to FPS camera
@@ -239,21 +239,26 @@ TS3D.Game3D = class Game3D {
     this.sunLight.color.setHex(biome.sunColor);
     this.sunLight.intensity = biome.sunInt;
 
-    // 1. Textured Ground Plane
+    // 0. 360° Painted Anime Skydome customized per Biome!
+    this.skyDome = TS3D.WorldBuilder.createSkyDome(this.biomeId);
+    this.skyDome.position.set(W / 2, -4, H / 2);
+    this.envGroup.add(this.skyDome);
+
+    // 1. Hand-Painted Anime Cel-Shaded Ground Plane
     const groundTex = TS3D.WorldBuilder.makeGroundTexture(biome);
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(W, H),
-      new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.92, metalness: 0.05 })
+      TS3D.WorldBuilder.toonMat({ map: groundTex })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(W / 2, 0, H / 2);
     ground.receiveShadow = true;
     this.envGroup.add(ground);
 
-    // 2. Cobblestone 3D Raised Road Slabs along path
+    // 2. Hand-Painted Anime Cobblestone Raised Road Slabs along path
     const roadTex = TS3D.WorldBuilder.makeRoadTexture(biome);
-    const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85, metalness: 0.1 });
-    const curbMat = new THREE.MeshStandardMaterial({ color: biome.roadTrim, roughness: 0.95 });
+    const roadMat = TS3D.WorldBuilder.toonMat({ map: roadTex });
+    const curbMat = TS3D.WorldBuilder.toonMat({ color: biome.roadTrim });
 
     for (let i = 0; i < this.path.length; i++) {
       const [c, r] = this.path[i];
@@ -268,10 +273,11 @@ TS3D.Game3D = class Game3D {
       this.envGroup.add(trim);
     }
 
-    // 3. Citadel Perimeter Walls & Corner Watchtowers (DOOM Fortress feel!)
-    const brickTex = TS3D.WorldBuilder.makeBrickTexture();
-    const wallMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.9 });
-    const wallH = 6.2;
+    // 3. Anime Citadel Perimeter Walls + Battlement Merlons (Ameias)
+    const brickTex = TS3D.WorldBuilder.makeBrickTexture(biome);
+    const wallMat = TS3D.WorldBuilder.toonMat({ map: brickTex });
+    const merlonMat = TS3D.WorldBuilder.toonMat({ color: biome.wallAccent || 0x48547a });
+    const wallH = 5.6;
     const walls = [
       [W / 2, wallH / 2, -0.8, W + 2, wallH, 1.6],
       [W / 2, wallH / 2, H + 0.8, W + 2, wallH, 1.6],
@@ -282,6 +288,22 @@ TS3D.Game3D = class Game3D {
       const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), wallMat);
       m.position.set(x, y, z); m.receiveShadow = true;
       this.envGroup.add(m);
+    }
+    // Stylized castle battlements along top of walls so the anime sky frames cleanly over them
+    const merlonGeo = new THREE.BoxGeometry(1.7, 1.15, 1.75);
+    for (let x = 2; x < W; x += 4) {
+      for (const z of [-0.8, H + 0.8]) {
+        const mb = TS3D.WorldBuilder.addInkEdges(new THREE.Mesh(merlonGeo, merlonMat));
+        mb.position.set(x, wallH + 0.55, z);
+        this.envGroup.add(mb);
+      }
+    }
+    for (let z = 2; z < H; z += 4) {
+      for (const x of [-0.8, W + 0.8]) {
+        const mb = TS3D.WorldBuilder.addInkEdges(new THREE.Mesh(merlonGeo, merlonMat));
+        mb.position.set(x, wallH + 0.55, z);
+        this.envGroup.add(mb);
+      }
     }
 
     // 4. Start Portal (Glowing Green Rift) & End Castle Gate (Glowing Red Sanctum)
@@ -298,29 +320,38 @@ TS3D.Game3D = class Game3D {
       this.propGroup.add(mesh);
     }
 
-    // 6. Atmospheric 3D Floating Embers / Falling Snow
-    const pCount = 240;
+    // 6. Soft Glowing Anime Sparkle / Firefly / Snowflake Particles (replaces blocky squares!)
+    const pCount = 220;
     const pos = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
       pos[i * 3]     = Math.random() * W;
-      pos[i * 3 + 1] = 0.5 + Math.random() * 14;
+      pos[i * 3 + 1] = 0.6 + Math.random() * 14;
       pos[i * 3 + 2] = Math.random() * H;
     }
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const pMat = new THREE.PointsMaterial({ color: biome.particleColor, size: this.biomeId === 'glacial' ? 0.24 : 0.20, transparent: true, opacity: 0.78 });
+    const pTex = TS3D.WorldBuilder.makeParticleTexture(this.biomeId);
+    const pMat = new THREE.PointsMaterial({
+      color: biome.particleColor,
+      map: pTex,
+      size: this.biomeId === 'glacial' ? 0.52 : 0.48,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
     this.atmoPoints = new THREE.Points(pGeo, pMat);
     this.envGroup.add(this.atmoPoints);
   }
 
   _build3DGate(x, z, colorHex, isPortal) {
     const g = new THREE.Group();
-    const stone = new THREE.MeshStandardMaterial({ color: 0x3f414d, roughness: 0.85 });
+    const stone = TS3D.WorldBuilder.toonMat({ map: TS3D.WorldBuilder.makeTowerStoneTexture(), color: 0xa2a7c4 });
     for (const dz of [-1.45, 1.45]) {
-      const col = new THREE.Mesh(new THREE.BoxGeometry(1.0, 5.2, 1.0), stone);
+      const col = TS3D.WorldBuilder.addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(1.0, 5.2, 1.0), stone));
       col.position.set(0, 2.6, dz); col.castShadow = true; g.add(col);
     }
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 4.2), stone);
+    const lintel = TS3D.WorldBuilder.addInkEdges(new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.15, 4.3), stone));
     lintel.position.set(0, 5.4, 0); g.add(lintel);
 
     const rift = new THREE.Mesh(
@@ -1353,6 +1384,9 @@ TS3D.Game3D = class Game3D {
         pr.mesh.userData.animMesh.rotation.y = tSec * 3;
       }
     }
+
+    // Gently drift Anime Skydome clouds & stars
+    if (this.skyDome) this.skyDome.rotation.y += dt * 0.008;
 
     // Atmospheric embers / snow
     if (this.atmoPoints) {
