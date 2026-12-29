@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tower Siege: Ruínas Eternas — v3.2 Cockpit</title>
+  <title>Tower Siege: Ruínas Eternas — v3.3 Cenários Vivos</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -12,7 +12,7 @@
     <header class="hud-bar">
       <div class="hud-brand">
         <span class="hud-title">⚔️ Tower Siege</span>
-        <span class="hud-badge">v3.2 COCKPIT</span>
+        <span class="hud-badge">v3.3 CENÁRIOS</span>
       </div>
 
       <div class="hud-stats">
@@ -144,7 +144,13 @@
           <div id="inspectorEmpty" class="tactical-guide">
             <div class="guide-row"><span>👆</span><span>Clique em uma torre para <b>evoluir (Nv.3)</b>, mudar mira ou vender.</span></div>
             <div class="guide-row"><span>🛡️</span><span><b>Blindados:</b> use <span style="color:#dfb3ff">Mágico</span> ou <span style="color:#ffd08a">Perfurante</span>.</span></div>
-            <div class="guide-row"><span>⌨️</span><span><b>1–5</b> Torres · <b>Q/W/E</b> Feitiços · <b>Espaço</b> Onda/Pausa.</span></div>
+            <div class="guide-row"><span>⌨️</span><span><b>Cenário:</b> clique em árvores/cristais para remover · <b>1–5</b> · <b>Q/W/E</b>.</span></div>
+          </div>
+
+          <!-- Scenery Obstacle Inspector -->
+          <div id="inspectorProp" class="tactical-guide" style="display:none;gap:7px;">
+            <div id="propDesc" style="font-size:.7rem;color:#c2c8d8;line-height:1.42;background:rgba(8,10,18,0.6);padding:6px 8px;border-radius:5px;border:1px solid var(--border);"></div>
+            <button id="btnClearProp" class="btn btn-gold btn-sm" style="width:100%;">🪓 Remover Obstáculo</button>
           </div>
 
           <!-- Active Tower Inspector Controls -->
@@ -180,7 +186,7 @@
   <div id="menuModal" class="overlay">
     <div class="modal-box">
       <div class="modal-title">⚔️ Tower Siege ⚔️</div>
-      <div class="modal-sub">Ruínas Eternas · v3.2 Cockpit Edition</div>
+      <div class="modal-sub">Ruínas Eternas · v3.3 Cenários Vivos</div>
       <p class="modal-desc">
         Iluminação dinâmica em tempo real, trilha sonora procedural sombria, feitiços ativos (<b>Q / W / E</b>), inimigos blindados, Necromantes invocadores, Golens de Obsidiana e batalhas épicas contra o <b>Senhor Lich</b> e o <b>Dragão Ancião</b>.
       </p>

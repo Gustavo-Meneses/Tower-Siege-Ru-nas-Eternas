@@ -1,8 +1,8 @@
-# 🏰 Tower Siege: Ruínas Eternas — v3.2 Cockpit Edition Edition
+# 🏰 Tower Siege: Ruínas Eternas — v3.3 Cenários Vivos
 
 Jogo Tower Defense Roguelike 100% Web a **60 FPS nativos**, compatível com **GitHub Pages** e **Streamlit Cloud**.
 
-## ✨ Novidades da v3.2 Cockpit Edition
+## ✨ Novidades da v3.3 Cockpit Edition
 - **Feitiços Ativos com Recarga (`Q` / `W` / `E`):**
   - `Q` **Chuva de Meteoros:** mira no mapa e invoca 5 meteoros mágicos que deixam crateras de lava com dano contínuo.
   - `W` **Nevasca Global:** congela todos os inimigos (-75% vel.), causa dano glacial e interrompe invocações de Necromantes/Lich.
@@ -41,7 +41,16 @@ Jogo Tower Defense Roguelike 100% Web a **60 FPS nativos**, compatível com **Gi
 └── assets/textures/           # Opcional: terrain.jpg e path.jpg (CC0)
 ```
 
-## 🖥️ Novidade da v3.2 — Layout Widescreen 3 Colunas (Zero Scroll)
+## 🖥️ Novidade da v3.3 — Layout Widescreen 3 Colunas (Zero Scroll)
 - Removido o limite de largura (`max-width`) que criava bordas pretas laterais em telas widescreen.
 - Layout travado em `100vw × 100vh` com **3 colunas** (Esquerda: Onda/Torres/Relíquias · Centro: Arena com redimensionamento dinâmico 14:10 + Feitiços · Direita: Comando Tático/Inspetor fixo + Crônicas da Batalha).
 - Todas as informações ficam 100% visíveis mesmo em **67% ou 100% de zoom** no navegador.
+
+## 🌲🌋🏔️ Novidades da v3.3 — Cenários Vivos & Mapas Otimizados
+- **Caminho serpentino balanceado:** o gerador agora distribui curvas por toda a altura e largura do mapa (eliminando áreas mortas gigantes).
+- **Cenários pintados em HD 2.5D específicos para cada bioma:**
+  - **🏰 Ruínas Eternas:** Carvalhos Ancestrais e Pinheiros com balanço de vento, Arcos e Pilares em ruínas com braseiros acesos e Lagoas com vitórias-régias e ondulações.
+  - **🌋 Abismo Vulcânico:** Vulcões Ativos com crateras de magma pulsante e fumaça, Lagos de Lava borbulhante, Pilares de Basalto e Árvores Carbonizadas com brasas.
+  - **❄️ Fortaleza Glacial:** Montanhas de Gelo facetadas, Lagos Congelados espelhados, Pinheiros Nevados e Cristais Glaciais luminosos.
+- **Iluminação Dinâmica Integrada:** Vulcões, Lagos de Lava, Braseiros de Ruínas e Cristais Glaciais iluminam o terreno real ao redor.
+- **Interação Estratégica:** Obstáculos menores (árvores, pilares, basalto, cristais) podem ser clicados e removidos por ouro para abrir novas posições táticas de torre!
