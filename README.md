@@ -29,3 +29,8 @@ Versão 100% Web em **HTML5 Canvas 2D HD (60 FPS nativos)** com arquitetura modu
 1. Suba estes arquivos para a branch `main` do seu repositório no GitHub.
 2. Vá em **Settings → Pages → Build and deployment → Source: Deploy from a branch (`main` / `root`)**.
 3. Em ~1 minuto o jogo estará online a 60 FPS em qualquer navegador ou celular.
+
+## ☁️ Deploy no Streamlit Cloud (Alternativa)
+Se quiser manter o jogo no Streamlit Cloud usando a mesma engine 60 FPS:
+1. Certifique-se de que `app.py` e `requirements.txt` estão na raiz do repositório junto com `index.html`, `css/` e `js/`.
+2. Nas configurações do app no Streamlit Cloud, aponte o **Main file path** para `app.py`.
