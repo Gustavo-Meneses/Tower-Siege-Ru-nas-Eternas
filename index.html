@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tower Siege: Ruínas Eternas — v3.0 Dark Citadel</title>
+  <title>Tower Siege: Ruínas Eternas — v3.1 Widescreen</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <div id="app">
-    <!-- Top HUD -->
+    <!-- Single-Row Compact Top HUD -->
     <header class="hud-bar">
       <div class="hud-brand">
         <span class="hud-title">⚔️ Tower Siege</span>
-        <span class="hud-badge">v3.0 DARK CITADEL</span>
+        <span class="hud-badge">v3.1 WIDESCREEN</span>
       </div>
 
       <div class="hud-stats">
@@ -36,8 +36,29 @@
       </div>
     </header>
 
-    <!-- Main Workspace -->
+    <!-- 3-Column Full-Viewport Widescreen Cockpit -->
     <main class="main-grid">
+      <!-- LEFT COLUMN: Wave CTA + Tower Shop + Roguelike Relics -->
+      <aside class="side-col">
+        <button id="btnStartWave" class="btn btn-primary" style="width:100%;flex:0 0 auto;">⚔️ Iniciar Onda 1</button>
+
+        <div class="panel-card" style="flex:0 0 auto;">
+          <div class="panel-header">
+            <span class="panel-title">🏰 Torres</span>
+            <span style="font-size:.62rem;color:var(--text-dim);">Teclas 1–5</span>
+          </div>
+          <div id="towerList" class="tower-list"></div>
+        </div>
+
+        <div class="panel-card grow">
+          <div class="panel-header">
+            <span class="panel-title">✨ Relíquias Roguelike</span>
+          </div>
+          <div id="upgradeChips" class="upgrade-chips"></div>
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN: Auto-Fitting HD Arena + Active Spells + Biome/Textures -->
       <section class="arena-frame">
         <div class="canvas-holder">
           <canvas id="gameCanvas"></canvas>
@@ -62,8 +83,8 @@
             <div id="spellCd_meteor" class="spell-cd-overlay"></div>
             <div class="spell-icon">☄️</div>
             <div class="spell-info">
-              <div class="spell-name">Chuva de Meteoros <span class="spell-key">Q</span></div>
-              <div class="spell-desc">Dano mágico em área + cratera flamejante</div>
+              <div class="spell-name">Meteoros <span class="spell-key">Q</span></div>
+              <div class="spell-desc">Dano mágico + cratera lava</div>
             </div>
             <div id="spellTimer_meteor" class="spell-timer">PRONTO</div>
           </button>
@@ -72,8 +93,8 @@
             <div id="spellCd_blizzard" class="spell-cd-overlay"></div>
             <div class="spell-icon">❄️</div>
             <div class="spell-info">
-              <div class="spell-name">Nevasca Global <span class="spell-key">W</span></div>
-              <div class="spell-desc">Congela tudo (-75%) + trava invocações</div>
+              <div class="spell-name">Nevasca <span class="spell-key">W</span></div>
+              <div class="spell-desc">Congela -75% + trava invocações</div>
             </div>
             <div id="spellTimer_blizzard" class="spell-timer">PRONTO</div>
           </button>
@@ -83,14 +104,14 @@
             <div class="spell-icon">👑</div>
             <div class="spell-info">
               <div class="spell-name">Édito Dourado <span class="spell-key">E</span></div>
-              <div class="spell-desc">+Ouro · 2× recompensa · +35% cadência</div>
+              <div class="spell-desc">+Ouro · 2× abate · +35% vel.</div>
             </div>
             <div id="spellTimer_edict" class="spell-timer">PRONTO</div>
           </button>
         </div>
 
         <div class="arena-footer">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="mapSeedLabel">Mapa #0000</span>
             <span>·</span>
             <span id="highScoreLabel">Recorde: 0</span>
@@ -111,46 +132,41 @@
         </div>
       </section>
 
-      <aside class="side-panel">
-        <button id="btnStartWave" class="btn btn-primary" style="width:100%;">⚔️ Iniciar Onda 1</button>
-
-        <div class="panel-card">
+      <!-- RIGHT COLUMN: Fixed Inspector / Tactical Guide + Full-Height Battle Log -->
+      <aside class="side-col">
+        <div id="inspectorCard" class="panel-card" style="flex:0 0 auto;">
           <div class="panel-header">
-            <span class="panel-title">🏰 Torres</span>
-            <span style="font-size:.65rem;color:var(--text-dim);">Teclas 1–5</span>
+            <span id="inspTitle" class="panel-title">🎯 Comando Tático</span>
+            <span style="font-size:.62rem;color:var(--text-dim);">ESC</span>
           </div>
-          <div id="towerList" class="tower-list"></div>
+
+          <!-- Placeholder when no tower is selected (keeps layout 100% stable) -->
+          <div id="inspectorEmpty" class="tactical-guide">
+            <div class="guide-row"><span>👆</span><span>Clique em uma torre para <b>evoluir (Nv.3)</b>, mudar mira ou vender.</span></div>
+            <div class="guide-row"><span>🛡️</span><span><b>Blindados:</b> use <span style="color:#dfb3ff">Mágico</span> ou <span style="color:#ffd08a">Perfurante</span>.</span></div>
+            <div class="guide-row"><span>⌨️</span><span><b>1–5</b> Torres · <b>Q/W/E</b> Feitiços · <b>Espaço</b> Onda/Pausa.</span></div>
+          </div>
+
+          <!-- Active Tower Inspector Controls -->
+          <div id="inspectorBody" style="display:none;">
+            <div class="inspector-stats">
+              <div class="insp-box"><div class="k">Dano</div><div id="inspDmg" class="v">-</div></div>
+              <div class="insp-box"><div class="k">Alcance</div><div id="inspRange" class="v">-</div></div>
+              <div class="insp-box"><div class="k">Cadência</div><div id="inspRate" class="v">-</div></div>
+            </div>
+            <div class="priority-row">
+              <button id="prio_first" class="btn btn-sm">Primeiro</button>
+              <button id="prio_strong" class="btn btn-sm">Mais Forte</button>
+              <button id="prio_close" class="btn btn-sm">Mais Perto</button>
+            </div>
+            <div class="insp-actions">
+              <button id="btnUpgradeTower" class="btn btn-gold btn-sm">⬆️ Evoluir</button>
+              <button id="btnSellTower" class="btn btn-danger btn-sm">💰 Vender</button>
+            </div>
+          </div>
         </div>
 
-        <div id="inspectorCard" class="panel-card" style="display:none;">
-          <div class="panel-header">
-            <span id="inspTitle" class="panel-title">Torre</span>
-            <span style="font-size:.65rem;color:var(--text-dim);">ESC</span>
-          </div>
-          <div class="inspector-stats">
-            <div class="insp-box"><div class="k">Dano</div><div id="inspDmg" class="v">-</div></div>
-            <div class="insp-box"><div class="k">Alcance</div><div id="inspRange" class="v">-</div></div>
-            <div class="insp-box"><div class="k">Cadência</div><div id="inspRate" class="v">-</div></div>
-          </div>
-          <div class="priority-row">
-            <button id="prio_first" class="btn btn-sm">Primeiro</button>
-            <button id="prio_strong" class="btn btn-sm">Mais Forte</button>
-            <button id="prio_close" class="btn btn-sm">Mais Perto</button>
-          </div>
-          <div class="insp-actions">
-            <button id="btnUpgradeTower" class="btn btn-gold btn-sm">⬆️ Evoluir</button>
-            <button id="btnSellTower" class="btn btn-danger btn-sm">💰 Vender</button>
-          </div>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-header">
-            <span class="panel-title">✨ Relíquias Roguelike</span>
-          </div>
-          <div id="upgradeChips" class="upgrade-chips"></div>
-        </div>
-
-        <div class="panel-card">
+        <div class="panel-card grow">
           <div class="panel-header">
             <span class="panel-title">📜 Crônicas da Batalha</span>
           </div>
@@ -164,7 +180,7 @@
   <div id="menuModal" class="overlay">
     <div class="modal-box">
       <div class="modal-title">⚔️ Tower Siege ⚔️</div>
-      <div class="modal-sub">Ruínas Eternas · v3.0 Dark Citadel</div>
+      <div class="modal-sub">Ruínas Eternas · v3.1 Widescreen Citadel</div>
       <p class="modal-desc">
         Iluminação dinâmica em tempo real, trilha sonora procedural sombria, feitiços ativos (<b>Q / W / E</b>), inimigos blindados, Necromantes invocadores, Golens de Obsidiana e batalhas épicas contra o <b>Senhor Lich</b> e o <b>Dragão Ancião</b>.
       </p>

@@ -1,5 +1,5 @@
 """
-Tower Siege: Ruínas Eternas — v3.0 Dark Citadel (Wrapper Fullscreen Streamlit)
+Tower Siege: Ruínas Eternas — v3.1 Dark Citadel (Wrapper Fullscreen Streamlit)
 Executa a engine 100% HTML5 Canvas + Iluminação Dinâmica a 60 FPS no navegador.
 Injeta automaticamente SUPABASE_URL / SUPABASE_ANON_KEY de st.secrets, se existirem.
 """
@@ -10,7 +10,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Tower Siege: Ruínas Eternas — v3.0",
+    page_title="Tower Siege: Ruínas Eternas — v3.1",
     page_icon="🏰",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -94,4 +94,4 @@ def build_game_bundle(sb_url: str, sb_key: str) -> str:
 
 
 sb_url, sb_key = _read_supabase_secrets()
-components.html(build_game_bundle(sb_url, sb_key), height=920, scrolling=True)
+components.html(build_game_bundle(sb_url, sb_key), height=900, scrolling=False)
