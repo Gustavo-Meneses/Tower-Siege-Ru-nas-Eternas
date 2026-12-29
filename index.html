@@ -3,222 +3,151 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tower Siege: Ruínas Eternas — v3.4 Cenários Vivos HD</title>
+  <title>Tower Siege 3D: DOOM Citadel — v4.0</title>
   <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+          onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.128.0/build/three.min.js';document.head.appendChild(s);"></script>
 </head>
 <body>
-  <div id="app">
-    <!-- Single-Row Compact Top HUD -->
-    <header class="hud-bar">
-      <div class="hud-brand">
-        <span class="hud-title">⚔️ Tower Siege</span>
-        <span class="hud-badge">v3.4 CENÁRIOS HD</span>
-      </div>
+  <canvas id="glCanvas"></canvas>
+  <div id="screenFlash"></div>
+  <div id="worldLabels"></div>
 
-      <div class="hud-stats">
-        <div class="stat-pill wave"><span class="label">Onda</span><span id="hudWave" class="val">0/15</span></div>
-        <div class="stat-pill lives"><span class="label">❤️</span><span id="hudLives" class="val">20</span></div>
-        <div class="stat-pill"><span class="label">💰</span><span id="hudGold" class="val">230g</span></div>
-        <div class="stat-pill score"><span class="label">🏆</span><span id="hudScore" class="val">0</span></div>
-        <div class="stat-pill"><span class="label">💀</span><span id="hudKills" class="val">0</span></div>
-        <div class="stat-pill"><span class="label">👾</span><span id="hudRem" class="val">0</span></div>
-      </div>
-
-      <div class="hud-actions">
-        <button id="btnSpeed" class="btn btn-sm" title="Alternar velocidade">▶ 1×</button>
-        <button id="btnPause" class="btn btn-sm" title="Pausar (Espaço)">⏸ Pausar</button>
-        <button id="btnAutoWave" class="btn btn-sm" title="Auto-Onda">🔁 Auto: OFF</button>
-        <button id="btnMusic" class="btn btn-sm active" title="Trilha sonora procedural Dark Fantasy">🎵 Música</button>
-        <button id="btnSfx" class="btn btn-sm" title="Efeitos sonoros">🔊 SFX</button>
-        <button id="btnQuality" class="btn btn-sm" title="Qualidade de iluminação dinâmica">✨ Luz: Ultra</button>
-        <button id="btnHudLeaderboard" class="btn btn-sm btn-gold" title="Ver Ranking Global">🏆 Ranking</button>
-        <button id="btnNewMap" class="btn btn-sm" title="Novo Mapa">🗺️ Novo</button>
-      </div>
-    </header>
-
-    <!-- 3-Column Full-Viewport Widescreen Cockpit -->
-    <main class="main-grid">
-      <!-- LEFT COLUMN: Wave CTA + Tower Shop + Roguelike Relics -->
-      <aside class="side-col">
-        <button id="btnStartWave" class="btn btn-primary" style="width:100%;flex:0 0 auto;">⚔️ Iniciar Onda 1</button>
-
-        <div class="panel-card" style="flex:0 0 auto;">
-          <div class="panel-header">
-            <span class="panel-title">🏰 Torres</span>
-            <span style="font-size:.62rem;color:var(--text-dim);">Teclas 1–5</span>
-          </div>
-          <div id="towerList" class="tower-list"></div>
-        </div>
-
-        <div class="panel-card grow">
-          <div class="panel-header">
-            <span class="panel-title">✨ Relíquias Roguelike</span>
-          </div>
-          <div id="upgradeChips" class="upgrade-chips"></div>
-        </div>
-      </aside>
-
-      <!-- CENTER COLUMN: Auto-Fitting HD Arena + Active Spells + Biome/Textures -->
-      <section class="arena-frame">
-        <div class="canvas-holder">
-          <canvas id="gameCanvas"></canvas>
-          <div id="canvasTooltip" class="tooltip"></div>
-
-          <!-- Dynamic Boss Health Bar -->
-          <div id="bossBar" class="boss-bar hidden">
-            <div class="boss-bar-head">
-              <span id="bossName" class="boss-name">☠️ Chefe</span>
-              <span id="bossHpText" class="boss-hp-text">0 / 0</span>
-            </div>
-            <div class="boss-track">
-              <div id="bossHpFill" class="boss-fill"></div>
-              <div id="bossShieldFill" class="boss-shield-fill"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Active Spells Bar (Q, W, E) -->
-        <div class="spell-bar">
-          <button id="spell_meteor" class="spell-btn" title="Tecla Q — Clique no mapa para invocar 5 meteoros mágicos">
-            <div id="spellCd_meteor" class="spell-cd-overlay"></div>
-            <div class="spell-icon">☄️</div>
-            <div class="spell-info">
-              <div class="spell-name">Meteoros <span class="spell-key">Q</span></div>
-              <div class="spell-desc">Dano mágico + cratera lava</div>
-            </div>
-            <div id="spellTimer_meteor" class="spell-timer">PRONTO</div>
-          </button>
-
-          <button id="spell_blizzard" class="spell-btn" title="Tecla W — Congela todo o mapa e interrompe Necromantes">
-            <div id="spellCd_blizzard" class="spell-cd-overlay"></div>
-            <div class="spell-icon">❄️</div>
-            <div class="spell-info">
-              <div class="spell-name">Nevasca <span class="spell-key">W</span></div>
-              <div class="spell-desc">Congela -75% + trava invocações</div>
-            </div>
-            <div id="spellTimer_blizzard" class="spell-timer">PRONTO</div>
-          </button>
-
-          <button id="spell_edict" class="spell-btn" title="Tecla E — Ouro imediato, 2x ouro nos abates e torres +35% mais rápidas">
-            <div id="spellCd_edict" class="spell-cd-overlay"></div>
-            <div class="spell-icon">👑</div>
-            <div class="spell-info">
-              <div class="spell-name">Édito Dourado <span class="spell-key">E</span></div>
-              <div class="spell-desc">+Ouro · 2× abate · +35% vel.</div>
-            </div>
-            <div id="spellTimer_edict" class="spell-timer">PRONTO</div>
-          </button>
-        </div>
-
-        <div class="arena-footer">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span id="mapSeedLabel">Mapa #0000</span>
-            <span>·</span>
-            <span id="highScoreLabel">Recorde: 0</span>
-            <select id="biomeSelect" class="biome-select" title="Trocar bioma HD">
-              <option value="ruins">🏰 Ruínas Eternas</option>
-              <option value="volcanic">🌋 Abismo Vulcânico</option>
-              <option value="glacial">❄️ Fortaleza Glacial</option>
-            </select>
-          </div>
-
-          <div class="texture-tools">
-            <button id="btnUploadTerrain" class="btn btn-sm" title="Carregar textura CC0 para terreno">🌿 Terreno</button>
-            <button id="btnUploadPath" class="btn btn-sm" title="Carregar textura CC0 para estrada">🪨 Estrada</button>
-            <button id="btnResetTex" class="btn btn-sm" title="Restaurar texturas HD procedurais">↺ Padrão</button>
-            <input id="inputTerrainTex" type="file" accept="image/*" class="hidden-input" />
-            <input id="inputPathTex" type="file" accept="image/*" class="hidden-input" />
-          </div>
-        </div>
-      </section>
-
-      <!-- RIGHT COLUMN: Fixed Inspector / Tactical Guide + Full-Height Battle Log -->
-      <aside class="side-col">
-        <div id="inspectorCard" class="panel-card" style="flex:0 0 auto;">
-          <div class="panel-header">
-            <span id="inspTitle" class="panel-title">🎯 Comando Tático</span>
-            <span style="font-size:.62rem;color:var(--text-dim);">ESC</span>
-          </div>
-
-          <!-- Placeholder when no tower is selected (keeps layout 100% stable) -->
-          <div id="inspectorEmpty" class="tactical-guide">
-            <div class="guide-row"><span>👆</span><span>Clique em uma torre para <b>evoluir (Nv.3)</b>, mudar mira ou vender.</span></div>
-            <div class="guide-row"><span>🛡️</span><span><b>Blindados:</b> use <span style="color:#dfb3ff">Mágico</span> ou <span style="color:#ffd08a">Perfurante</span>.</span></div>
-            <div class="guide-row"><span>⌨️</span><span><b>Cenário:</b> clique em árvores/cristais para remover · <b>1–5</b> · <b>Q/W/E</b>.</span></div>
-          </div>
-
-          <!-- Scenery Obstacle Inspector -->
-          <div id="inspectorProp" class="tactical-guide" style="display:none;gap:7px;">
-            <div id="propDesc" style="font-size:.7rem;color:#c2c8d8;line-height:1.42;background:rgba(8,10,18,0.6);padding:6px 8px;border-radius:5px;border:1px solid var(--border);"></div>
-            <button id="btnClearProp" class="btn btn-gold btn-sm" style="width:100%;">🪓 Remover Obstáculo</button>
-          </div>
-
-          <!-- Active Tower Inspector Controls -->
-          <div id="inspectorBody" style="display:none;">
-            <div class="inspector-stats">
-              <div class="insp-box"><div class="k">Dano</div><div id="inspDmg" class="v">-</div></div>
-              <div class="insp-box"><div class="k">Alcance</div><div id="inspRange" class="v">-</div></div>
-              <div class="insp-box"><div class="k">Cadência</div><div id="inspRate" class="v">-</div></div>
-            </div>
-            <div class="priority-row">
-              <button id="prio_first" class="btn btn-sm">Primeiro</button>
-              <button id="prio_strong" class="btn btn-sm">Mais Forte</button>
-              <button id="prio_close" class="btn btn-sm">Mais Perto</button>
-            </div>
-            <div class="insp-actions">
-              <button id="btnUpgradeTower" class="btn btn-gold btn-sm">⬆️ Evoluir</button>
-              <button id="btnSellTower" class="btn btn-danger btn-sm">💰 Vender</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel-card grow">
-          <div class="panel-header">
-            <span class="panel-title">📜 Crônicas da Batalha</span>
-          </div>
-          <div id="combatLog" class="combat-log"></div>
-        </div>
-      </aside>
-    </main>
+  <!-- Boss Health Bar -->
+  <div id="bossBar" class="boss-bar hidden">
+    <div class="boss-head">
+      <span id="bossName" class="boss-name">☠️ Chefe</span>
+      <span id="bossHpText" class="boss-hp">0 / 0</span>
+    </div>
+    <div class="boss-track">
+      <div id="bossHpFill" class="boss-fill"></div>
+      <div id="bossShieldFill" class="boss-shield"></div>
+    </div>
   </div>
 
-  <!-- Menu Modal -->
+  <!-- Center Dynamic Crosshair & Action Prompt -->
+  <div id="crosshairWrap">
+    <div id="crosshair" class="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+      <div id="hitMarker"></div>
+    </div>
+    <div id="contextPrompt"></div>
+  </div>
+
+  <!-- FPS Pointer Lock Prompt -->
+  <div id="lockHint" class="hidden">
+    <div class="lh-title">🎯 CLIQUE AQUI PARA TRAVAR A MIRA FPS (MODO DOOM)</div>
+    <div class="lh-sub">WASD Mover · Shift Correr · Clique Esq. Atirar · Botão Dir. / F Construir · ESC Soltar Mouse</div>
+  </div>
+
+  <!-- Compact Left Combat Feed -->
+  <div id="combatFeed" class="left-feed-wrap"></div>
+
+  <!-- Main HUD Overlay -->
+  <div id="hudLayer">
+    <div class="top-bar">
+      <div>
+        <div class="hud-strip">
+          <span class="brand-title">⚔️ Tower Siege</span>
+          <span class="badge-3d">v4.0 DOOM 3D</span>
+          <div class="stat-chip wave"><span class="lbl">Onda</span><span id="hudWave" class="val">0/15</span></div>
+          <div class="stat-chip lives"><span class="lbl">❤️</span><span id="hudLives" class="val">20</span></div>
+          <div class="stat-chip"><span class="lbl">💰</span><span id="hudGold" class="val">250g</span></div>
+          <div class="stat-chip score"><span class="lbl">🏆</span><span id="hudScore" class="val">0</span></div>
+          <div class="stat-chip"><span class="lbl">💀</span><span id="hudKills" class="val">0</span></div>
+          <div class="stat-chip"><span class="lbl">👾</span><span id="hudRem" class="val">0</span></div>
+        </div>
+        <div id="relicStrip"></div>
+      </div>
+
+      <div class="top-right-col">
+        <div class="hud-strip" style="padding:4px 7px;gap:5px;">
+          <button id="btnMusic" class="btn btn-sm active">🎸 Metal</button>
+          <button id="btnSfx" class="btn btn-sm">🔊 SFX</button>
+          <button id="btnQuality" class="btn btn-sm">✨ 3D: Ultra</button>
+          <button id="btnHudLeaderboard" class="btn btn-sm btn-gold">🏆 Ranking</button>
+          <button id="btnNewMap" class="btn btn-sm">🗺️ Novo</button>
+        </div>
+        <div class="radar-box">
+          <div class="radar-head"><span>📡 RADAR TÁTICO</span><span>🟢 PORTAL · 🔴 CASTELO</span></div>
+          <canvas id="radarCanvas" width="210" height="150"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom DOOM Action Dock -->
+    <div class="bottom-dock">
+      <div class="dock-group">
+        <button id="btnStartWave" class="btn btn-primary">⚔️ [G] Onda 1</button>
+        <select id="biomeSelect" class="biome-select" title="Trocar Bioma 3D">
+          <option value="ruins">🏰 Ruínas Eternas</option>
+          <option value="volcanic">🌋 Abismo Vulcânico</option>
+          <option value="glacial">❄️ Fortaleza Glacial</option>
+        </select>
+      </div>
+
+      <div id="towerHotbar" class="dock-group"></div>
+
+      <div class="dock-group">
+        <button id="spell_meteor" class="spell-slot">
+          <div id="spellCd_meteor" class="spell-cd-fill"></div>
+          <span class="s-ico">☄️</span>
+          <div class="s-txt"><div class="s-name">[Q] Meteoros</div><div id="spellSt_meteor" class="s-st">PRONTO</div></div>
+        </button>
+        <button id="spell_blizzard" class="spell-slot">
+          <div id="spellCd_blizzard" class="spell-cd-fill"></div>
+          <span class="s-ico">❄️</span>
+          <div class="s-txt"><div class="s-name">[E] Nevasca</div><div id="spellSt_blizzard" class="s-st">PRONTO</div></div>
+        </button>
+        <button id="spell_edict" class="spell-slot">
+          <div id="spellCd_edict" class="spell-cd-fill"></div>
+          <span class="s-ico">👑</span>
+          <div class="s-txt"><div class="s-name">[R] Édito</div><div id="spellSt_edict" class="s-st">PRONTO</div></div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Menu Modal -->
   <div id="menuModal" class="overlay">
     <div class="modal-box">
-      <div class="modal-title">⚔️ Tower Siege ⚔️</div>
-      <div class="modal-sub">Ruínas Eternas · v3.4 Cenários Vivos HD</div>
+      <div class="modal-title">⚔️ Tower Siege 3D ⚔️</div>
+      <div class="modal-sub">DOOM Citadel · First-Person Action Tower Defense</div>
       <p class="modal-desc">
-        Iluminação dinâmica em tempo real, trilha sonora procedural sombria, feitiços ativos (<b>Q / W / E</b>), inimigos blindados, Necromantes invocadores, Golens de Obsidiana e batalhas épicas contra o <b>Senhor Lich</b> e o <b>Dragão Ancião</b>.
+        Entre na arena em <b>primeira pessoa 3D a 60 FPS</b>! Corra fisicamente até cada curva da estrada para erguer e evoluir suas torres de defesa enquanto abate hordas de monstros diretamente com sua <b>Besta Rúnica Infernal</b>.
       </p>
+      <div class="controls-grid">
+        <div class="ctrl-card"><b>🏃 WASD + Shift + Espaço</b>Corra pela estrada em 3D, dê strafe e pule para posicionar defesas.</div>
+        <div class="ctrl-card"><b>🔥 Clique Esq. (Atirar)</b>Dispare virotes arcanos direto nos inimigos (tiro na cabeça = Crítico!).</div>
+        <div class="ctrl-card"><b>🏰 1–5 + F / Botão Dir.</b>Aproxime-se da estrada para construir, evoluir torres ou derrubar árvores.</div>
+      </div>
       <div class="biome-cards">
         <div class="biome-card selected" data-biome="ruins">
-          <div class="b-icon">🏰</div>
-          <div class="b-name">Ruínas Eternas</div>
-          <div class="b-desc">Lajes antigas, musgo e brasas noturnas</div>
+          <div class="b-icon">🏰</div><div class="b-name">Ruínas Eternas</div><div class="b-desc">Carvalhos, arcos com tochas e lagoas</div>
         </div>
         <div class="biome-card" data-biome="volcanic">
-          <div class="b-icon">🌋</div>
-          <div class="b-name">Abismo Vulcânico</div>
-          <div class="b-desc">Basalto escuro e luz de magma</div>
+          <div class="b-icon">🌋</div><div class="b-name">Abismo Vulcânico</div><div class="b-desc">Vulcões, magma e pilares de basalto</div>
         </div>
         <div class="biome-card" data-biome="glacial">
-          <div class="b-icon">❄️</div>
-          <div class="b-name">Fortaleza Glacial</div>
-          <div class="b-desc">Tundra congelada e aurora ártica</div>
+          <div class="b-icon">❄️</div><div class="b-name">Fortaleza Glacial</div><div class="b-desc">Montanhas de gelo, cristais e nevasca</div>
         </div>
       </div>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-        <button id="btnStartCampaign" class="btn btn-primary" style="min-width:230px;">⚔️ INICIAR CAMPANHA</button>
+        <button id="btnStartCampaign" class="btn btn-primary" style="min-width:250px;">🔥 ENTRAR NA ARENA 3D</button>
         <button id="btnMenuLeaderboard" class="btn btn-gold">🏆 RANKING GLOBAL</button>
       </div>
     </div>
   </div>
 
-  <!-- Upgrade Modal -->
+  <!-- Roguelike Upgrade Modal -->
   <div id="upgradeModal" class="overlay hidden">
     <div class="modal-box">
-      <div class="modal-title" style="font-size:1.55rem;">✨ Relíquia de Poder ✨</div>
-      <div id="upgradeWaveInfo" class="modal-sub" style="letter-spacing:0.08em;">Onda concluída</div>
+      <div class="modal-title" style="font-size:1.6rem;">✨ Relíquia de Poder ✨</div>
+      <div id="upgradeWaveInfo" class="modal-sub" style="letter-spacing:0.08em;">Onda superada</div>
       <div id="upgradeCards" class="upgrade-grid"></div>
       <button id="btnSkipUpgrade" class="btn btn-sm">⏭️ Pular Melhoria</button>
     </div>
@@ -243,22 +172,14 @@
     </div>
   </div>
 
-  <!-- Global Leaderboard Modal -->
+  <!-- Leaderboard Modal -->
   <div id="leaderboardModal" class="overlay hidden">
     <div class="modal-box" style="max-width:680px;">
-      <div class="modal-title" style="font-size:1.6rem;">🏆 Salão dos Guardiões 🏆</div>
+      <div class="modal-title" style="font-size:1.6rem;">🏆 Salão dos Guardiões 3D 🏆</div>
       <div class="modal-sub" style="margin-bottom:10px;">Maiores Pontuações</div>
       <div id="lbStatus" class="lb-status">Carregando...</div>
       <table class="lb-table">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Guardião</th>
-            <th>Score</th>
-            <th>Progresso</th>
-            <th>Bioma</th>
-          </tr>
-        </thead>
+        <thead><tr><th>#</th><th>Guardião</th><th>Score</th><th>Progresso</th><th>Bioma</th></tr></thead>
         <tbody id="lbBody"></tbody>
       </table>
       <button id="btnCloseLeaderboard" class="btn btn-primary">Fechar</button>
@@ -266,10 +187,9 @@
   </div>
 
   <script src="js/config.js"></script>
-  <script src="js/textures.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/leaderboard.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/game.js"></script>
+  <script src="js/world3d.js"></script>
+  <script src="js/game3d.js"></script>
 </body>
 </html>
