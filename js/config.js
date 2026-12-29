@@ -1,4 +1,4 @@
-// Tower Siege: Ruínas Eternas — v3.3 Biome Scenery & Map Optimization Configuration
+// Tower Siege: Ruínas Eternas — v3.4 Vivid Biome Scenery & Map Optimization Configuration
 window.TS = window.TS || {};
 
 TS.CONFIG = {
@@ -30,7 +30,7 @@ TS.CONFIG = {
       desc: 'Musgo antigo, lajes de ardósia e brasas noturnas',
       grassBase: [34, 52, 28], grassLight: [52, 76, 38], grassDark: [18, 30, 16], moss: [64, 92, 42],
       roadBase: [78, 74, 68], roadDark: [44, 42, 40], roadHighlight: [112, 106, 95],
-      ambientLight: 'rgb(112, 118, 146)', // Used in dynamic lightmap multiply pass
+      ambientLight: 'rgb(148, 156, 178)', // Used in dynamic lightmap multiply pass
       ambientTint: 'rgba(8, 12, 24, 0.14)',
       emberColor: '#ffaa44',
     },
@@ -39,7 +39,7 @@ TS.CONFIG = {
       desc: 'Basalto negro, cinzas ardentes e brilho de magma',
       grassBase: [36, 30, 32], grassLight: [56, 44, 44], grassDark: [18, 14, 17], moss: [130, 44, 22],
       roadBase: [74, 56, 50], roadDark: [36, 24, 22], roadHighlight: [118, 86, 74],
-      ambientLight: 'rgb(138, 98, 92)',
+      ambientLight: 'rgb(168, 128, 118)',
       ambientTint: 'rgba(32, 8, 6, 0.16)',
       emberColor: '#ff5522',
     },
@@ -48,7 +48,7 @@ TS.CONFIG = {
       desc: 'Tundra congelada, pedras geadas e aurora ártica',
       grassBase: [38, 56, 74], grassLight: [64, 92, 116], grassDark: [20, 32, 48], moss: [125, 174, 204],
       roadBase: [86, 98, 114], roadDark: [46, 56, 68], roadHighlight: [145, 168, 188],
-      ambientLight: 'rgb(106, 134, 166)',
+      ambientLight: 'rgb(148, 174, 204)',
       ambientTint: 'rgba(8, 22, 42, 0.14)',
       emberColor: '#aeeeff',
     },

@@ -394,13 +394,13 @@ TS.TextureManager = class TextureManager {
     if (pr.kind === 'moss_pond') {
       // Deep ancient forest pond with stone rim & lily pads
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      ctx.beginPath(); ctx.ellipse(0, 2, 31 * s, 25 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 2, 35 * s, 29 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
       const wg = ctx.createRadialGradient(-6, -5, 4, 0, 0, 28 * s);
       wg.addColorStop(0, '#2b6f7a');
       wg.addColorStop(0.55, '#174352');
       wg.addColorStop(1, '#0b222e');
       ctx.fillStyle = wg;
-      ctx.beginPath(); ctx.ellipse(0, 0, 28 * s, 22 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 0, 32 * s, 26 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(130, 195, 160, 0.25)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
@@ -416,24 +416,24 @@ TS.TextureManager = class TextureManager {
     } else if (pr.kind === 'lava_pool') {
       // Cracked volcanic rim + glowing magma bed
       ctx.fillStyle = '#241414';
-      ctx.beginPath(); ctx.ellipse(0, 1, 31 * s, 25 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 1, 35 * s, 29 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
       const lg = ctx.createRadialGradient(-4, -3, 3, 0, 0, 26 * s);
       lg.addColorStop(0, '#fff299');
       lg.addColorStop(0.35, '#ff7b1c');
       lg.addColorStop(0.75, '#c42b12');
       lg.addColorStop(1, '#3b100c');
       ctx.fillStyle = lg;
-      ctx.beginPath(); ctx.ellipse(0, 0, 26 * s, 20 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 0, 31 * s, 25 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
     } else if (pr.kind === 'frozen_lake') {
       // Reflective alpine frozen lake with white ice cracks
       ctx.fillStyle = 'rgba(10, 24, 42, 0.5)';
-      ctx.beginPath(); ctx.ellipse(0, 2, 31 * s, 25 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 2, 35 * s, 29 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
       const ig = ctx.createLinearGradient(-24, -20, 24, 20);
       ig.addColorStop(0, '#a8e4ff');
       ig.addColorStop(0.45, '#59a6d4');
       ig.addColorStop(1, '#265378');
       ctx.fillStyle = ig;
-      ctx.beginPath(); ctx.ellipse(0, 0, 28 * s, 22 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 0, 32 * s, 26 * s, pr.rot * 0.2, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(235, 250, 255, 0.55)';
       ctx.lineWidth = 1.4;
       ctx.stroke();
@@ -448,7 +448,7 @@ TS.TextureManager = class TextureManager {
       // Soft ambient ground shadow under tall 2.5D props (trees, volcanoes, mountains, ruins)
       ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
       ctx.beginPath();
-      ctx.ellipse(5, 9, 25 * s, 18 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(6, 11, 29 * s, 21 * s, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 

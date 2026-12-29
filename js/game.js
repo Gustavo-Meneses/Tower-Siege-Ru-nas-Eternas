@@ -24,8 +24,6 @@ TS.Game = class Game {
     this.selectedTowerType = null;
     this.inspectedTower = null;
     this.inspectedProp = null;
-    this.props = this.generateBiomeProps(this.grid, this.path, this.biomeId, this.mapSeed);
-    this.inspectedProp = null;
     this.props = [];
     this.targetingSpell = null;
 
@@ -128,8 +126,8 @@ TS.Game = class Game {
       for (let c = 0; c < W; c++) {
         if (grid[r][c] !== 0) continue;
         const d = pathDist(c, r);
-        if (d >= 1.95) farCells.push([c, r]);
-        else if (d >= 1.35) midCells.push([c, r]);
+        if (d >= 1.85) farCells.push([c, r]);
+        else if (d >= 1.25) midCells.push([c, r]);
       }
     }
 
@@ -173,7 +171,7 @@ TS.Game = class Game {
     };
 
     // 1. Place 4–6 Major Biome Landmarks (Volcanoes, Ice Mountains, Lakes, Ancient Oaks, Ruin Arches) in far pockets
-    const majorCount = Math.min(farCells.length, 5 + Math.floor(rng() * 2));
+    const majorCount = Math.min(farCells.length, 6 + Math.floor(rng() * 2));
     let placedMajor = 0;
     for (const [c, r] of farCells) {
       if (placedMajor >= majorCount) break;
@@ -185,7 +183,7 @@ TS.Game = class Game {
 
     // 2. Place 8–11 Minor Clearable Scenery Props (Trees, Basalt Spires, Snow Pines, Ice Crystals, Ruin Pillars)
     const minorPool = [...farCells.filter(([c, r]) => !used.has(`${c},${r}`)), ...midCells];
-    const targetMinor = 9 + Math.floor(rng() * 3);
+    const targetMinor = 11 + Math.floor(rng() * 4);
     let placedMinor = 0;
     for (const [c, r] of minorPool) {
       if (placedMinor >= targetMinor) break;
@@ -259,7 +257,8 @@ TS.Game = class Game {
 
     this.rebakeMap();
     this.audio.setMood('calm');
-    this.log(`🗺️ Nova ruína gerada (Mapa #${this.mapSeed})`, 'info');
+    const bName = (TS.CONFIG.BIOMES[this.biomeId] || TS.CONFIG.BIOMES.ruins).name;
+    this.log(`🗺️ ${bName} #${this.mapSeed} (${this.props.length} elementos de cenário)`, 'info');
     if (goToGame) {
       this.audio.unlock();
       this.screen = 'game';
@@ -1092,7 +1091,7 @@ TS.Game = class Game {
         if (!canAfford) return;
         this.targetingSpell = null;
         this.selectedTowerType = sel ? null : t.id;
-        if (this.selectedTowerType) this.inspectedTower = null; this.inspectedProp = null;
+        if (this.selectedTowerType) { this.inspectedTower = null; this.inspectedProp = null; }
         this.canvas.style.cursor = this.selectedTowerType ? 'crosshair' : 'default';
         this.renderTowerShop();
         this.renderInspector();
@@ -1222,7 +1221,7 @@ TS.Game = class Game {
       const cell = this.grid[r][c];
       if (cell && cell.isProp) {
         this.selectedTowerType = null;
-        this.inspectedTower = null; this.inspectedProp = null;
+        this.inspectedTower = null;
         this.inspectedProp = cell;
         this.canvas.style.cursor = 'default';
         this.renderTowerShop();
@@ -1237,7 +1236,7 @@ TS.Game = class Game {
       } else if (this.selectedTowerType) {
         this.placeTower(c, r);
       } else {
-        this.inspectedTower = null; this.inspectedProp = null;
+        this.inspectedTower = null;
         this.inspectedProp = null;
         this.renderInspector();
       }
@@ -1388,6 +1387,8 @@ TS.Game = class Game {
       this.props = this.generateBiomeProps(this.grid, this.path, this.biomeId, this.mapSeed);
       this.rebakeMap();
       this.renderInspector();
+      const bn = (TS.CONFIG.BIOMES[id] || TS.CONFIG.BIOMES.ruins).name;
+      this.log(`🌍 Bioma alterado: ${bn} (${this.props.length} elementos de cenário)`, 'info');
     };
     document.querySelectorAll('.biome-card').forEach(el => { el.onclick = () => setBiome(el.dataset.biome); });
     document.getElementById('biomeSelect').onchange = (e) => setBiome(e.target.value);

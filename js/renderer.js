@@ -142,9 +142,11 @@ TS.EffectsPool = class EffectsPool {
 
     for (const e of this.embers) {
       e.phase += rawDt * 2.2;
-      e.x += (e.vx + Math.sin(e.phase) * 8) * rawDt;
-      e.y += e.vy * rawDt;
+      const dirY = (window.game && window.game.biomeId === 'glacial') ? -e.vy * 1.25 : e.vy;
+      e.x += (e.vx + Math.sin(e.phase) * 12) * rawDt;
+      e.y += dirY * rawDt;
       if (e.y < -10) { e.y = H + 10; e.x = Math.random() * W; }
+      if (e.y > H + 10) { e.y = -10; e.x = Math.random() * W; }
       if (e.x < -10) e.x = W + 10;
       if (e.x > W + 10) e.x = -10;
     }
@@ -467,7 +469,7 @@ TS.Renderer = class Renderer {
   _drawPropHD(ctx, pr, T, time, isInspected) {
     const cx = pr.col * T + T / 2;
     const cy = pr.row * T + T / 2;
-    const s = pr.scale || 1;
+    const s = (pr.scale || 1) * 1.18;
     const sway = Math.sin(time * 1.9 + pr.seed) * 2.1;
 
     ctx.save();
