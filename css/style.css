@@ -1,9 +1,9 @@
-/* Tower Siege 3D: DOOM Citadel — v4.2 Anime Cel-Shading & Biome Skydomes */
+/* Tower Siege 3D: DOOM Citadel — v4.3 Zero-Leak Performance & Anime 3D */
 @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&display=swap');
 
 :root {
   --bg: #05060a;
-  --panel: rgba(11, 13, 21, 0.84);
+  --panel: rgba(11, 13, 21, 0.92);
   --panel-solid: #10131e;
   --gold: #d4af37;
   --gold-bright: #ffd966;
@@ -76,7 +76,6 @@ html, body {
   align-items: center;
   gap: 8px;
   background: var(--panel);
-  backdrop-filter: blur(8px);
   border: 1px solid var(--border);
   border-bottom: 2px solid var(--gold-dim);
   border-radius: 8px;
@@ -355,7 +354,6 @@ html, body {
   align-items: center;
   gap: 5px;
   background: var(--panel);
-  backdrop-filter: blur(8px);
   border: 1px solid var(--border);
   border-top: 2px solid var(--gold-dim);
   border-radius: 9px;
@@ -466,7 +464,6 @@ html, body {
   position: fixed;
   inset: 0;
   background: rgba(4, 5, 10, 0.84);
-  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -655,3 +652,8 @@ html, body {
   margin-top: 10px;
 }
 .pause-keys b { color: var(--gold-bright); }
+
+/* v4.3 Live FPS Counter Chip */
+.stat-chip.fps .val { color: var(--emerald); font-size: 0.78rem; }
+.stat-chip.fps.warn .val { color: var(--orange); }
+.stat-chip.fps.low .val { color: var(--crimson); }
