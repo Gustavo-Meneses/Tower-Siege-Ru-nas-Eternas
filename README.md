@@ -1,6 +1,10 @@
-# 🔥 Tower Siege 3D: DOOM Citadel — v4.1
+# 🔥 Tower Siege 3D: DOOM Citadel — v4.2 Anime Edition
 
-## ✨ Correções & Melhorias da v4.1
-- **WASD 100% corrigido:** eliminado o bug de rotação `rotation.z` herdado da câmera orbital do menu e movimentação recalculada diretamente a partir dos vetores `forward` e `right` reais da câmera (`W` frente, `S` trás, `A` esquerda, `D` direita).
-- **Mouse travado como direcional 360°:** usa Pointer Lock nativo quando permitido + **Modo Mira Livre 360°** com cursor oculto e *Edge-Turn* contínuo nas bordas (funciona 100% mesmo dentro de iframes do Streamlit Cloud!).
-- **Menu completo no `ESC`:** pausa o jogo, libera o cursor e oferece **Continuar**, **Sensibilidade do Mouse**, **Inverter Eixo Y**, **Trocar Bioma 3D**, **Novo Mapa**, **Ranking Global** e **Voltar ao Menu Principal** (também acessível pelo botão `☰ [ESC] Menu` no topo).
+## ✨ Novidades da v4.2
+- **Estética Anime Cel-Shading 3D:** todos os modelos (torres, inimigos, árvores, montanhas, muralhas e Besta Rúnica FPS) agora usam `MeshToonMaterial` com rampa de 4 tons nítidos + **contornos ink escuros** (*inverted hull* & *comic edge lines*).
+- **Texturas 512×512 pintadas à mão:** grama estilizada com flores, fissuras de magma brilhantes, neve com reflexos, paralelepípedos com traço escuro, pedras esculpidas nas torres, ameias no topo das muralhas e partículas luminosas estreladas (adeus quadrados!).
+- **Céus 360° dinâmicos por bioma:**
+  - 🏰 **Ruínas Eternas:** Crepúsculo anime com **Lua Cheia gigante**, estrelas brilhantes, nuvens pintadas com luz dourada e montanhas ao redor do horizonte.
+  - 🌋 **Abismo Vulcânico:** **Eclipse Solar Carmesim** com coroa flamejante, nuvens incandescentes e picos vulcânicos.
+  - ❄️ **Fortaleza Glacial:** **Aurora Boreal** cortando o céu noturno, lua crescente e cordilheiras nevadas.
+- **HUD livre do botão "Manage app":** barra inferior elevada para que o feitiço `[R] Édito` fique 100% visível no Streamlit Cloud.
