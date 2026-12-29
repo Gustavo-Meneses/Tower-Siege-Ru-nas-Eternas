@@ -1,15 +1,15 @@
 // Global Leaderboard (Supabase REST API) + LocalStorage Fallback
-window.TS = window.TS || {};
+window.TS3D = window.TS3D || {};
 
-TS.LeaderboardManager = class LeaderboardManager {
+TS3D.LeaderboardManager = class LeaderboardManager {
   constructor() {
-    this.storageKey = 'ts_ruinas_v3_leaderboard';
+    this.storageKey = 'ts_doom3d_v4_leaderboard';
     this.playerKey = 'ts_ruinas_player_name';
     this.seedDefaults();
   }
 
   isGlobalEnabled() {
-    const cfg = TS.CONFIG.LEADERBOARD || {};
+    const cfg = TS3D.CONFIG.LEADERBOARD || {};
     return Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey && cfg.supabaseUrl.startsWith('http'));
   }
 
@@ -52,7 +52,7 @@ TS.LeaderboardManager = class LeaderboardManager {
     if (!this.isGlobalEnabled()) {
       return { mode: 'local', rows: this.getLocalScores().slice(0, limit) };
     }
-    const { supabaseUrl, supabaseAnonKey, table } = TS.CONFIG.LEADERBOARD;
+    const { supabaseUrl, supabaseAnonKey, table } = TS3D.CONFIG.LEADERBOARD;
     const url = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/${table}?select=player_name,score,wave,biome,kills,created_at&order=score.desc&limit=${limit}`;
     try {
       const res = await fetch(url, {
@@ -87,7 +87,7 @@ TS.LeaderboardManager = class LeaderboardManager {
       return { ok: true, mode: 'local' };
     }
 
-    const { supabaseUrl, supabaseAnonKey, table } = TS.CONFIG.LEADERBOARD;
+    const { supabaseUrl, supabaseAnonKey, table } = TS3D.CONFIG.LEADERBOARD;
     const url = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/${table}`;
     try {
       const res = await fetch(url, {
