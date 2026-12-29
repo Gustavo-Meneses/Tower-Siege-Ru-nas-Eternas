@@ -1,4 +1,4 @@
-/* Tower Siege: Ruínas Eternas — v3.1 Widescreen Cockpit Layout (Zero-Scroll 100vh) */
+/* Tower Siege: Ruínas Eternas — v3.2 Cockpit (Zero-Clip at 67%, 80%, 100% Zoom) */
 @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
@@ -17,7 +17,7 @@
   --border: #262c42;
   --text: #ece4d4;
   --text-dim: #8a91a8;
-  --radius: 8px;
+  --radius: 7px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -32,45 +32,44 @@ html, body {
   user-select: none;
 }
 
-/* Custom sleek scrollbars */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: rgba(6, 7, 12, 0.5); }
 ::-webkit-scrollbar-thumb { background: #303754; border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--gold-dim); }
 
-/* ── App Shell: Full Viewport Cockpit (Zero Empty Margins) ── */
+/* ── App Shell locked strictly inside viewport ── */
 #app {
   width: 100vw;
   height: 100vh;
   height: 100dvh;
-  padding: 6px 10px 8px;
+  padding: 6px 8px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   overflow: hidden;
 }
 
-/* ── Compact Single-Row Top HUD ── */
+/* ── Compact Single-Row Top HUD (38px) ── */
 .hud-bar {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   background: linear-gradient(180deg, rgba(22, 26, 42, 0.96), rgba(12, 14, 24, 0.98));
   border: 1px solid var(--border);
   border-bottom: 2px solid var(--gold-dim);
   border-radius: var(--radius);
-  padding: 5px 10px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-  min-height: 40px;
+  padding: 4px 9px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  min-height: 38px;
 }
 
-.hud-brand { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.hud-brand { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
 .hud-title {
   font-family: 'Cinzel Decorative', serif;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   color: var(--gold);
   text-shadow: 0 0 12px rgba(212, 175, 55, 0.35);
   letter-spacing: 0.03em;
@@ -78,7 +77,7 @@ html, body {
 }
 
 .hud-badge {
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   font-weight: 700;
   color: #111;
   background: linear-gradient(135deg, var(--gold-bright), var(--gold));
@@ -91,7 +90,7 @@ html, body {
 .hud-stats {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: nowrap;
   overflow-x: auto;
 }
@@ -100,16 +99,16 @@ html, body {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: rgba(8, 10, 18, 0.75);
+  background: rgba(8, 10, 18, 0.78);
   border: 1px solid var(--border);
   border-radius: 5px;
-  padding: 3px 8px;
-  font-size: 0.75rem;
+  padding: 2px 7px;
+  font-size: 0.73rem;
   white-space: nowrap;
 }
 
-.stat-pill .label { color: var(--text-dim); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.03em; }
-.stat-pill .val { font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.86rem; color: var(--gold-bright); }
+.stat-pill .label { color: var(--text-dim); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.stat-pill .val { font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.84rem; color: var(--gold-bright); }
 .stat-pill.lives .val { color: var(--crimson); }
 .stat-pill.score .val { color: var(--cyan); }
 .stat-pill.wave .val { color: #f5f0e6; }
@@ -123,13 +122,13 @@ html, body {
   color: var(--text);
   border: 1px solid #394161;
   border-radius: 5px;
-  padding: 5px 9px;
+  padding: 4px 8px;
   font-family: 'Cinzel', serif;
   font-weight: 700;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   letter-spacing: 0.03em;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.14s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -158,13 +157,13 @@ html, body {
   background: linear-gradient(135deg, #d4af37, #9c7a1a);
   border-color: #ffe285;
   color: #100c05;
-  font-size: 0.8rem;
-  padding: 8px 14px;
+  font-size: 0.78rem;
+  padding: 7px 12px;
 }
 .btn-primary:hover:not(:disabled) {
   color: #000;
   filter: brightness(1.1);
-  box-shadow: 0 0 18px rgba(212, 175, 55, 0.55);
+  box-shadow: 0 0 16px rgba(212, 175, 55, 0.55);
 }
 
 .btn-danger {
@@ -172,10 +171,7 @@ html, body {
   border-color: #9e3139;
   color: #ff9c9c;
 }
-.btn-danger:hover:not(:disabled) {
-  border-color: var(--crimson);
-  color: #fff;
-}
+.btn-danger:hover:not(:disabled) { border-color: var(--crimson); color: #fff; }
 
 .btn.active {
   background: linear-gradient(135deg, #2b3f20, #192612);
@@ -183,24 +179,24 @@ html, body {
   color: #88ffba;
 }
 
-.btn-sm { padding: 4px 7px; font-size: 0.66rem; }
+.btn-sm { padding: 3px 6px; font-size: 0.64rem; }
 
 /* ── Main 3-Column Widescreen Cockpit Grid ── */
 .main-grid {
   flex: 1 1 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: clamp(248px, 19.5vw, 310px) minmax(0, 1fr) clamp(248px, 19.5vw, 310px);
-  gap: 8px;
+  grid-template-columns: clamp(238px, 18.5vw, 305px) minmax(0, 1fr) clamp(238px, 18.5vw, 305px);
+  gap: 7px;
   align-items: stretch;
+  overflow: hidden;
 }
 
-/* ── Left & Right Side Columns ── */
 .side-col {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   overflow: hidden;
 }
 
@@ -208,11 +204,12 @@ html, body {
   background: linear-gradient(180deg, var(--bg-panel), #0c0e17);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 8px 9px;
+  padding: 7px 8px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
 }
 
 .panel-card.grow { flex: 1 1 0; }
@@ -223,40 +220,38 @@ html, body {
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--border);
-  padding-bottom: 5px;
-  margin-bottom: 7px;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .panel-title {
   font-family: 'Cinzel Decorative', serif;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--gold);
   letter-spacing: 0.06em;
 }
 
-/* ── Center Arena Frame (Fills 100% Height Dynamically) ── */
+/* ── Center Arena Frame (Spells + Footer ALWAYS pinned inside viewport) ── */
 .arena-frame {
   min-height: 0;
   min-width: 0;
   background: #06070c;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 6px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), inset 0 0 26px rgba(0, 0, 0, 0.8);
+  border-radius: 9px;
+  padding: 5px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), inset 0 0 24px rgba(0, 0, 0, 0.8);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   overflow: hidden;
 }
 
+/* Canvas is position:absolute so its intrinsic buffer NEVER pushes spell-bar off-screen */
 .canvas-holder {
   position: relative;
   flex: 1 1 0;
   min-height: 0;
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
   border-radius: 6px;
   border: 1px solid #2c314b;
@@ -264,10 +259,14 @@ html, body {
 }
 
 #gameCanvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: block;
   cursor: default;
   touch-action: none;
-  box-shadow: 0 0 30px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 0 26px rgba(0, 0, 0, 0.85);
 }
 
 /* ── Boss Health Bar Overlay ── */
@@ -276,30 +275,30 @@ html, body {
   top: 8px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(74%, 520px);
+  width: min(74%, 500px);
   background: linear-gradient(180deg, rgba(16, 12, 22, 0.92), rgba(8, 6, 14, 0.95));
   border: 1px solid rgba(224, 72, 72, 0.78);
   border-radius: 7px;
-  padding: 6px 11px 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8), 0 0 22px rgba(224, 72, 72, 0.25);
+  padding: 5px 10px 7px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8), 0 0 20px rgba(224, 72, 72, 0.25);
   pointer-events: none;
   z-index: 25;
 }
 .boss-bar.hidden { display: none; }
 .boss-bar-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
-.boss-name { font-family: 'Cinzel Decorative', serif; font-size: 0.78rem; color: #ffb8a8; text-shadow: 0 0 10px rgba(224, 72, 72, 0.6); }
-.boss-hp-text { font-size: 0.7rem; font-weight: 700; color: var(--text); }
-.boss-track { position: relative; height: 9px; background: #1a0c10; border: 1px solid #4a1e24; border-radius: 999px; overflow: hidden; }
+.boss-name { font-family: 'Cinzel Decorative', serif; font-size: 0.76rem; color: #ffb8a8; text-shadow: 0 0 10px rgba(224, 72, 72, 0.6); }
+.boss-hp-text { font-size: 0.68rem; font-weight: 700; color: var(--text); }
+.boss-track { position: relative; height: 8px; background: #1a0c10; border: 1px solid #4a1e24; border-radius: 999px; overflow: hidden; }
 .boss-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #a81c1c, #e84838, #ff8642); transition: width 0.12s linear; }
 .boss-shield-fill { position: absolute; inset: 0; width: 0%; background: linear-gradient(90deg, rgba(160, 80, 255, 0.75), rgba(110, 215, 255, 0.85)); transition: width 0.12s linear; }
 
-/* ── Active Spell Bar ── */
+/* ── Active Spell Bar (Compact 42px) ── */
 .spell-bar {
   flex: 0 0 auto;
   width: 100%;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 5px;
 }
 
 .spell-btn {
@@ -307,11 +306,11 @@ html, body {
   overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   background: linear-gradient(180deg, #1a1f32, #111422);
   border: 1px solid #353e5e;
-  border-radius: 7px;
-  padding: 6px 9px;
+  border-radius: 6px;
+  padding: 5px 8px;
   color: var(--text);
   cursor: pointer;
   text-align: left;
@@ -323,24 +322,24 @@ html, body {
 .spell-cd-overlay { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(6, 8, 15, 0.68); pointer-events: none; transition: width 0.1s linear; }
 .spell-icon {
   position: relative; z-index: 2;
-  width: 30px; height: 30px; border-radius: 6px;
+  width: 28px; height: 28px; border-radius: 5px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 1.05rem; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.14); flex-shrink: 0;
+  font-size: 1rem; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.14); flex-shrink: 0;
 }
 .spell-info { position: relative; z-index: 2; min-width: 0; flex: 1; }
 .spell-name {
-  font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.74rem; color: var(--gold-bright);
+  font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.72rem; color: var(--gold-bright);
   display: flex; align-items: center; justify-content: space-between; gap: 4px;
 }
 .spell-key {
-  font-family: 'Inter', sans-serif; font-size: 0.6rem; color: #111;
+  font-family: 'Inter', sans-serif; font-size: 0.58rem; color: #111;
   background: var(--gold); padding: 1px 5px; border-radius: 3px; font-weight: 700;
 }
-.spell-desc { font-size: 0.63rem; color: var(--text-dim); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.spell-timer { position: relative; z-index: 2; font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.7rem; color: var(--emerald); min-width: 36px; text-align: right; }
+.spell-desc { font-size: 0.61rem; color: var(--text-dim); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spell-timer { position: relative; z-index: 2; font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.68rem; color: var(--emerald); min-width: 34px; text-align: right; }
 .spell-btn.on-cd .spell-timer { color: var(--orange); }
 
-/* ── Arena Footer ── */
+/* ── Arena Footer (Compact 26px) ── */
 .arena-footer {
   flex: 0 0 auto;
   width: 100%;
@@ -348,10 +347,9 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--text-dim);
   padding: 0 2px;
-  flex-wrap: wrap;
 }
 
 .biome-select {
@@ -359,30 +357,25 @@ html, body {
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 5px;
-  padding: 3px 7px;
-  font-size: 0.7rem;
+  padding: 2px 6px;
+  font-size: 0.68rem;
   cursor: pointer;
 }
 
-.texture-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.texture-tools { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
 
 /* ── Compact Tower Shop Cards ── */
-.tower-list {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  overflow-y: auto;
-}
+.tower-list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
 
 .tower-item {
   display: grid;
-  grid-template-columns: 32px 1fr auto;
+  grid-template-columns: 30px 1fr auto;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 5px 8px;
+  padding: 4px 7px;
   cursor: pointer;
   transition: all 0.14s ease;
   text-align: left;
@@ -393,16 +386,16 @@ html, body {
 .tower-item.selected {
   background: linear-gradient(135deg, #252219, #1c1f33);
   border-color: var(--gold-bright);
-  box-shadow: 0 0 12px rgba(212, 175, 55, 0.28);
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.28);
 }
 .tower-item.disabled { opacity: 0.4; cursor: not-allowed; }
 
 .tower-swatch {
-  width: 32px; height: 32px;
+  width: 30px; height: 30px;
   border-radius: 5px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   display: flex; align-items: center; justify-content: center;
-  font-size: 1.05rem;
+  font-size: 1rem;
   background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.16), rgba(0,0,0,0.45));
 }
 
@@ -410,7 +403,7 @@ html, body {
 .tower-meta .name {
   font-family: 'Cinzel', serif;
   font-weight: 700;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -418,7 +411,7 @@ html, body {
 }
 .tower-meta .hotkey {
   font-family: 'Inter', sans-serif;
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   color: var(--text-dim);
   background: rgba(255,255,255,0.06);
   border: 1px solid var(--border);
@@ -427,42 +420,41 @@ html, body {
 }
 .dmg-tag {
   font-family: 'Inter', sans-serif;
-  font-size: 0.55rem;
+  font-size: 0.53rem;
   font-weight: 700;
   padding: 1px 4px;
   border-radius: 4px;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
 }
 .dmg-physical { background: rgba(180, 190, 205, 0.16); color: #cfd8e8; border: 1px solid rgba(180,190,205,0.3); }
 .dmg-magic    { background: rgba(180, 90, 255, 0.2);   color: #dfb3ff; border: 1px solid rgba(180,90,255,0.4); }
 .dmg-piercing { background: rgba(255, 165, 55, 0.2);   color: #ffd08a; border: 1px solid rgba(255,165,55,0.4); }
 
 .tower-meta .desc {
-  font-size: 0.63rem;
+  font-size: 0.61rem;
   color: var(--text-dim);
   margin-top: 1px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tower-cost { font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.78rem; color: var(--gold-bright); white-space: nowrap; }
+.tower-cost { font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.76rem; color: var(--gold-bright); white-space: nowrap; }
 
-/* ── Dedicated Inspector Slot (No Layout Jump!) ── */
-.inspector-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 4px 0 8px; }
-.insp-box { background: rgba(0,0,0,0.38); border: 1px solid var(--border); border-radius: 5px; padding: 5px 4px; text-align: center; }
-.insp-box .k { font-size: 0.58rem; color: var(--text-dim); text-transform: uppercase; }
-.insp-box .v { font-size: 0.78rem; font-weight: 700; color: var(--text); margin-top: 1px; }
-.priority-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 7px; }
-.insp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+/* ── Dedicated Inspector Slot ── */
+.inspector-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 3px 0 7px; }
+.insp-box { background: rgba(0,0,0,0.38); border: 1px solid var(--border); border-radius: 5px; padding: 4px 3px; text-align: center; }
+.insp-box .k { font-size: 0.56rem; color: var(--text-dim); text-transform: uppercase; }
+.insp-box .v { font-size: 0.76rem; font-weight: 700; color: var(--text); margin-top: 1px; }
+.priority-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
+.insp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 
 .tactical-guide {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  font-size: 0.69rem;
+  gap: 4px;
+  font-size: 0.67rem;
   color: var(--text-dim);
-  line-height: 1.4;
+  line-height: 1.35;
 }
 .guide-row {
   display: flex;
@@ -471,7 +463,7 @@ html, body {
   background: rgba(8, 10, 18, 0.55);
   border: 1px solid rgba(255,255,255,0.05);
   border-radius: 5px;
-  padding: 4px 7px;
+  padding: 4px 6px;
 }
 .guide-row b { color: var(--text); }
 
@@ -489,12 +481,12 @@ html, body {
   background: rgba(212, 175, 55, 0.12);
   border: 1px solid var(--gold-dim);
   border-radius: 999px;
-  padding: 3px 8px;
-  font-size: 0.65rem;
+  padding: 2px 7px;
+  font-size: 0.63rem;
   color: var(--gold-bright);
 }
 
-/* ── Combat Log (Fills Remaining Right Column Height) ── */
+/* ── Combat Log ── */
 .combat-log {
   flex: 1 1 0;
   min-height: 0;
@@ -502,9 +494,9 @@ html, body {
   background: rgba(5, 6, 11, 0.85);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 6px 8px 28px; /* Bottom clearance for Streamlit Manage App pill */
-  font-size: 0.69rem;
-  line-height: 1.42;
+  padding: 5px 7px 34px; /* Clearance for Streamlit bottom-right pill */
+  font-size: 0.67rem;
+  line-height: 1.4;
   color: var(--text-dim);
 }
 .combat-log .entry { margin-bottom: 3px; }
@@ -529,20 +521,20 @@ html, body {
 
 .modal-box {
   width: 100%;
-  max-width: 760px;
+  max-width: 740px;
   max-height: 92vh;
   overflow-y: auto;
   background: linear-gradient(180deg, #15192a, #0b0d16);
   border: 1px solid var(--gold-dim);
   border-radius: 14px;
-  padding: 24px 22px;
+  padding: 22px 20px;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 42px rgba(212, 175, 55, 0.14);
   text-align: center;
 }
 
 .modal-title {
   font-family: 'Cinzel Decorative', serif;
-  font-size: 1.9rem;
+  font-size: 1.85rem;
   color: var(--gold);
   text-shadow: 0 0 24px rgba(212, 175, 55, 0.5);
   margin-bottom: 6px;
@@ -550,7 +542,7 @@ html, body {
 
 .modal-sub {
   font-family: 'Cinzel', serif;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   letter-spacing: 0.2em;
   color: var(--text-dim);
   text-transform: uppercase;
@@ -559,18 +551,18 @@ html, body {
 
 .modal-desc {
   max-width: 560px;
-  margin: 0 auto 18px;
-  font-size: 0.84rem;
-  line-height: 1.58;
+  margin: 0 auto 16px;
+  font-size: 0.83rem;
+  line-height: 1.55;
   color: #b8bece;
 }
 
-.biome-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+.biome-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
 .biome-card {
   background: #121523;
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 11px 9px;
+  padding: 10px 8px;
   cursor: pointer;
   transition: all 0.16s ease;
 }
@@ -580,37 +572,36 @@ html, body {
   background: linear-gradient(180deg, #242117, #151827);
   box-shadow: 0 0 18px rgba(212, 175, 55, 0.25);
 }
-.biome-card .b-icon { font-size: 1.45rem; margin-bottom: 4px; }
-.biome-card .b-name { font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.82rem; color: var(--gold-bright); }
-.biome-card .b-desc { font-size: 0.69rem; color: var(--text-dim); margin-top: 3px; }
+.biome-card .b-icon { font-size: 1.4rem; margin-bottom: 3px; }
+.biome-card .b-name { font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.8rem; color: var(--gold-bright); }
+.biome-card .b-desc { font-size: 0.68rem; color: var(--text-dim); margin-top: 2px; }
 
-.upgrade-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin: 16px 0; }
+.upgrade-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
 .upg-card {
   background: linear-gradient(180deg, #1b2033, #111420);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 16px 12px;
+  padding: 15px 11px;
   cursor: pointer;
   transition: all 0.18s ease;
-  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
   color: var(--text);
 }
 .upg-card:hover { border-color: var(--gold-bright); transform: translateY(-3px); box-shadow: 0 10px 24px rgba(212, 175, 55, 0.22); }
-.upg-card .icon { font-size: 2rem; }
-.upg-card .name { font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.88rem; color: var(--gold-bright); }
-.upg-card .desc { font-size: 0.74rem; color: #b8bece; line-height: 1.4; }
+.upg-card .icon { font-size: 1.9rem; }
+.upg-card .name { font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.86rem; color: var(--gold-bright); }
+.upg-card .desc { font-size: 0.72rem; color: #b8bece; line-height: 1.38; }
 
-.end-stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 14px 0 16px; }
+.end-stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 12px 0 14px; }
 
-/* ── Leaderboard UI ── */
 .score-submit-box {
   display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap;
-  margin: 0 auto 18px; padding: 11px; max-width: 470px;
+  margin: 0 auto 16px; padding: 10px; max-width: 470px;
   background: rgba(10, 12, 22, 0.75); border: 1px solid var(--border); border-radius: 8px;
 }
 .name-input {
   background: #0a0c15; color: var(--text); border: 1px solid #3c4466;
-  border-radius: 6px; padding: 7px 10px; font-size: 0.82rem; min-width: 195px; outline: none;
+  border-radius: 6px; padding: 6px 10px; font-size: 0.82rem; min-width: 195px; outline: none;
 }
 .name-input:focus { border-color: var(--gold-bright); }
 
@@ -618,13 +609,13 @@ html, body {
   display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem;
   padding: 4px 10px; border-radius: 999px;
   background: rgba(56, 217, 245, 0.12); border: 1px solid rgba(56, 217, 245, 0.35); color: var(--cyan);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 .lb-status.local { background: rgba(212, 175, 55, 0.12); border-color: var(--gold-dim); color: var(--gold-bright); }
 
-.lb-table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.8rem; text-align: left; }
-.lb-table th { font-family: 'Cinzel', serif; color: var(--gold); border-bottom: 1px solid var(--gold-dim); padding: 7px 9px; font-size: 0.72rem; text-transform: uppercase; }
-.lb-table td { padding: 7px 9px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: var(--text); }
+.lb-table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 0.78rem; text-align: left; }
+.lb-table th { font-family: 'Cinzel', serif; color: var(--gold); border-bottom: 1px solid var(--gold-dim); padding: 6px 8px; font-size: 0.7rem; text-transform: uppercase; }
+.lb-table td { padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: var(--text); }
 .lb-table tr:nth-child(1) td { color: #ffd966; font-weight: 700; }
 .lb-table tr:nth-child(2) td { color: #dbe6f2; font-weight: 600; }
 .lb-table tr:nth-child(3) td { color: #e6a87c; font-weight: 600; }
@@ -632,29 +623,25 @@ html, body {
 .tooltip {
   position: absolute; pointer-events: none;
   background: rgba(10, 12, 20, 0.95); border: 1px solid var(--gold-dim); border-radius: 6px;
-  padding: 4px 8px; font-size: 0.7rem; color: var(--text); z-index: 30;
+  padding: 4px 8px; font-size: 0.69rem; color: var(--text); z-index: 30;
   white-space: nowrap; display: none; box-shadow: 0 6px 16px rgba(0,0,0,0.55);
 }
 
 .hidden-input { display: none; }
 
-/* ── Compact Desktop Tweaks (1200px - 1480px) ── */
-@media (max-width: 1460px) {
+@media (max-width: 1380px) {
   .hud-badge { display: none; }
-  .btn { padding: 4px 7px; font-size: 0.66rem; }
-  .stat-pill { padding: 3px 6px; font-size: 0.72rem; }
-  .stat-pill .val { font-size: 0.8rem; }
+  .btn { padding: 3px 6px; font-size: 0.63rem; }
+  .stat-pill { padding: 2px 5px; font-size: 0.7rem; }
+  .stat-pill .val { font-size: 0.78rem; }
 }
 
-/* ── Tablet & Mobile Stack Fallback ── */
-@media (max-width: 1080px) {
+@media (max-width: 1020px) {
   html, body { height: auto; overflow-y: auto; }
   #app { height: auto; overflow: visible; padding: 8px; }
-  .hud-bar { flex-wrap: wrap; }
-  .hud-actions { flex-wrap: wrap; }
+  .hud-bar, .hud-actions { flex-wrap: wrap; }
   .main-grid { grid-template-columns: 1fr; height: auto; }
-  .canvas-holder { min-height: 320px; }
+  .canvas-holder { min-height: 360px; }
   .combat-log { min-height: 120px; max-height: 180px; }
   .biome-cards, .upgrade-grid, .spell-bar { grid-template-columns: 1fr; }
-  .modal-title { font-size: 1.45rem; }
 }
