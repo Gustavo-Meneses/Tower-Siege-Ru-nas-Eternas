@@ -110,19 +110,24 @@ TS3D.WorldBuilder = class WorldBuilder {
     return mesh;
   }
 
+  // Shared LineBasicMaterial cache (for ink edges & chain lightning bolts)
+  static lineMat(colorHex = 0x0c0b18) {
+    this._lineMatCache = this._lineMatCache || {};
+    if (!this._lineMatCache[colorHex]) {
+      this._lineMatCache[colorHex] = new THREE.LineBasicMaterial({ color: colorHex });
+    }
+    return this._lineMatCache[colorHex];
+  }
+
   // Shared edge geometry cache so identical boxes never leak EdgesGeometry!
   static addInkEdges(mesh, geoKey, threshold = 24, colorHex = 0x0c0b18) {
     if (this.outlinesEnabled === false) return mesh;
     this._edgeGeoCache = this._edgeGeoCache || {};
-    this._lineMatCache = this._lineMatCache || {};
     const eKey = `edge_${geoKey}_${threshold}`;
     if (!this._edgeGeoCache[eKey]) {
       this._edgeGeoCache[eKey] = new THREE.EdgesGeometry(mesh.geometry, threshold);
     }
-    if (!this._lineMatCache[colorHex]) {
-      this._lineMatCache[colorHex] = new THREE.LineBasicMaterial({ color: colorHex });
-    }
-    const line = new THREE.LineSegments(this._edgeGeoCache[eKey], this._lineMatCache[colorHex]);
+    const line = new THREE.LineSegments(this._edgeGeoCache[eKey], this.lineMat(colorHex));
     line.userData.isOutline = true;
     mesh.add(line);
     return mesh;

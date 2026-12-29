@@ -61,6 +61,7 @@ TS3D.Game3D = class Game3D {
     this.grid = [];
     this.path = [];
     this.props = [];
+    for (const e of this.enemies) { if (e.mesh && e.mesh.userData.bodyMat) e.mesh.userData.bodyMat.dispose(); }
     this.towers = [];
     this.enemies = [];
     this.projectiles = [];
@@ -437,7 +438,6 @@ TS3D.Game3D = class Game3D {
     this._scoreSubmitted = false;
 
     this.clearGroup(this.towerGroup);
-    for (const e of this.enemies) { if (e.mesh && e.mesh.userData.bodyMat) e.mesh.userData.bodyMat.dispose(); }
     this.clearGroup(this.enemyGroup);
     this._fxPool.length = 0;
     this.clearGroup(this.fxGroup);
@@ -472,14 +472,12 @@ TS3D.Game3D = class Game3D {
       this.hideAllModals();
       this.updateLockHint();
     }
+    this._hudCache = {};
+    this._lastPromptHtml = '';
     this.renderHotbar();
     this.renderRelics();
     this.syncBossBar();
-    this._spellUiAcc += dt;
-    if (this._spellUiAcc >= 0.12) {
-      this._spellUiAcc = 0;
-      this.syncSpellBar();
-    }
+    this.syncSpellBar();
     this.syncHUD();
   }
 
@@ -990,7 +988,7 @@ TS3D.Game3D = class Game3D {
 
   spawnBoltLine(p1, p2, colorHex = 0xd8b4fe) {
     const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
-    const line = new THREE.Line(geo, TS3D.WorldBuilder.basicMat(colorHex));
+    const line = new THREE.Line(geo, TS3D.WorldBuilder.lineMat(colorHex));
     line.userData.disposeGeo = true;
     this.fxGroup.add(line);
     this.bolts3d.push({ line, life: 0.22 });
@@ -1403,7 +1401,11 @@ TS3D.Game3D = class Game3D {
     }
 
     this.syncBossBar();
-    this.syncSpellBar();
+    this._spellUiAcc += dt;
+    if (this._spellUiAcc >= 0.12) {
+      this._spellUiAcc = 0;
+      this.syncSpellBar();
+    }
     this.syncHUD();
   }
 
