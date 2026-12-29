@@ -1,4 +1,4 @@
-/* Tower Siege 3D: DOOM Citadel — v4.1 DOOM Controls & ESC Menu */
+/* Tower Siege 3D: DOOM Citadel — v4.2 Anime Cel-Shading & Biome Skydomes */
 @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&display=swap');
 
 :root {
@@ -59,7 +59,7 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 10px 14px;
+  padding: 10px 14px 42px;
 }
 
 /* ── Top HUD Bar ── */
