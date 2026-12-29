@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tower Siege: Ruínas Eternas — HD v2.0</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <span class="hud-title">⚔️ Tower Siege</span>
+        <span class="hud-badge">HD v2.0</span>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill wave"><span class="label">Onda</span><span id="hudWave" class="val">0/15</span></div>
+        <div class="stat-pill lives"><span class="label">❤️ Vidas</span><span id="hudLives" class="val">20</span></div>
+        <div class="stat-pill"><span class="label">💰 Ouro</span><span id="hudGold" class="val">220g</span></div>
+        <div class="stat-pill score"><span class="label">🏆 Score</span><span id="hudScore" class="val">0</span></div>
+        <div class="stat-pill"><span class="label">💀 Abates</span><span id="hudKills" class="val">0</span></div>
+        <div class="stat-pill"><span class="label">👾 Restantes</span><span id="hudRem" class="val">0</span></div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btnSpeed" class="btn btn-sm" title="Alternar velocidade">▶ 1×</button>
+        <button id="btnPause" class="btn btn-sm" title="Pausar (Espaço)">⏸ Pausar</button>
+        <button id="btnAutoWave" class="btn btn-sm" title="Iniciar próxima onda automaticamente">🔁 Auto: OFF</button>
+        <button id="btnMute" class="btn btn-sm" title="Ativar/Desativar áudio">🔊 Som</button>
+        <button id="btnNewMap" class="btn btn-sm btn-gold" title="Gerar nova semente de mapa">🗺️ Novo Mapa</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-grid">
+      <section class="arena-frame">
+        <div class="canvas-holder">
+          <canvas id="gameCanvas"></canvas>
+          <div id="canvasTooltip" class="tooltip"></div>
+        </div>
+
+        <div class="arena-footer">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="mapSeedLabel">Mapa #0000</span>
+            <span>·</span>
+            <span id="highScoreLabel">Recorde: 0</span>
+            <select id="biomeSelect" class="biome-select" title="Trocar bioma HD">
+              <option value="ruins">🏰 Ruínas Eternas</option>
+              <option value="volcanic">🌋 Abismo Vulcânico</option>
+              <option value="glacial">❄️ Fortaleza Glacial</option>
+            </select>
+          </div>
+
+          <div class="texture-tools">
+            <button id="btnUploadTerrain" class="btn btn-sm" title="Carregar textura CC0 PNG/JPG para o terreno (Poly Haven / ambientCG)">🌿 Textura Terreno</button>
+            <button id="btnUploadPath" class="btn btn-sm" title="Carregar textura CC0 PNG/JPG para a estrada">🪨 Textura Estrada</button>
+            <button id="btnResetTex" class="btn btn-sm" title="Voltar para texturas HD procedurais">↺ Padrão HD</button>
+            <input id="inputTerrainTex" type="file" accept="image/*" class="hidden-input" />
+            <input id="inputPathTex" type="file" accept="image/*" class="hidden-input" />
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <!-- Wave Action -->
+        <button id="btnStartWave" class="btn btn-primary" style="width:100%;">⚔️ Iniciar Onda 1</button>
+
+        <!-- Tower Shop -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">🏰 Construir Torres</span>
+            <span style="font-size:.66rem;color:var(--text-dim);">Teclas 1–5</span>
+          </div>
+          <div id="towerList" class="tower-list"></div>
+        </div>
+
+        <!-- Selected Tower Inspector -->
+        <div id="inspectorCard" class="panel-card" style="display:none;">
+          <div class="panel-header">
+            <span id="inspTitle" class="panel-title">Torre</span>
+            <span style="font-size:.66rem;color:var(--text-dim);">ESC fechar</span>
+          </div>
+          <div class="inspector-stats">
+            <div class="insp-box"><div class="k">Dano</div><div id="inspDmg" class="v">-</div></div>
+            <div class="insp-box"><div class="k">Alcance</div><div id="inspRange" class="v">-</div></div>
+            <div class="insp-box"><div class="k">Cadência</div><div id="inspRate" class="v">-</div></div>
+          </div>
+          <div class="priority-row">
+            <button id="prio_first" class="btn btn-sm">Primeiro</button>
+            <button id="prio_strong" class="btn btn-sm">Mais Forte</button>
+            <button id="prio_close" class="btn btn-sm">Mais Perto</button>
+          </div>
+          <div class="insp-actions">
+            <button id="btnUpgradeTower" class="btn btn-gold btn-sm">⬆️ Evoluir</button>
+            <button id="btnSellTower" class="btn btn-danger btn-sm">💰 Vender</button>
+          </div>
+        </div>
+
+        <!-- Roguelike Upgrades -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">✨ Melhorias Roguelike</span>
+          </div>
+          <div id="upgradeChips" class="upgrade-chips"></div>
+        </div>
+
+        <!-- Combat Log -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">📜 Crônicas da Batalha</span>
+          </div>
+          <div id="combatLog" class="combat-log"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Menu Modal -->
+  <div id="menuModal" class="overlay">
+    <div class="modal-box">
+      <div class="modal-title">⚔️ Tower Siege ⚔️</div>
+      <div class="modal-sub">Ruínas Eternas · Edição HD 60 FPS</div>
+      <p class="modal-desc">
+        Erga bastiões sobre as ruínas antigas, evolua suas torres até o Nível 3 e combine melhorias roguelike para sobreviver às 15 ondas das trevas.
+      </p>
+      <div class="biome-cards">
+        <div class="biome-card selected" data-biome="ruins">
+          <div class="b-icon">🏰</div>
+          <div class="b-name">Ruínas Eternas</div>
+          <div class="b-desc">Lajes antigas, musgo e brasas</div>
+        </div>
+        <div class="biome-card" data-biome="volcanic">
+          <div class="b-icon">🌋</div>
+          <div class="b-name">Abismo Vulcânico</div>
+          <div class="b-desc">Basalto escuro e cinzas ardentes</div>
+        </div>
+        <div class="biome-card" data-biome="glacial">
+          <div class="b-icon">❄️</div>
+          <div class="b-name">Fortaleza Glacial</div>
+          <div class="b-desc">Tundra congelada e geada cristalina</div>
+        </div>
+      </div>
+      <button id="btnStartCampaign" class="btn btn-primary" style="min-width:240px;">⚔️ INICIAR CAMPANHA</button>
+    </div>
+  </div>
+
+  <!-- Upgrade Modal -->
+  <div id="upgradeModal" class="overlay hidden">
+    <div class="modal-box">
+      <div class="modal-title" style="font-size:1.55rem;">✨ Relíquia de Poder ✨</div>
+      <div id="upgradeWaveInfo" class="modal-sub" style="letter-spacing:0.08em;">Onda concluída</div>
+      <div id="upgradeCards" class="upgrade-grid"></div>
+      <button id="btnSkipUpgrade" class="btn btn-sm">⏭️ Pular Melhoria</button>
+    </div>
+  </div>
+
+  <!-- End Screen Modal -->
+  <div id="endModal" class="overlay hidden">
+    <div class="modal-box">
+      <div id="endTitle" class="modal-title">Fim de Jogo</div>
+      <div id="endSub" class="modal-desc" style="margin-bottom:8px;"></div>
+      <div id="endStats" class="end-stats"></div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button id="btnPlayAgain" class="btn btn-primary">🔄 Jogar Novamente</button>
+        <button id="btnBackMenu" class="btn">🏠 Voltar ao Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
