@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tower Siege 3D: DOOM Citadel — v4.0</title>
+  <title>Tower Siege 3D: DOOM Citadel — v4.1</title>
   <link rel="stylesheet" href="css/style.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
           onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.128.0/build/three.min.js';document.head.appendChild(s);"></script>
@@ -40,8 +40,8 @@
 
   <!-- FPS Pointer Lock Prompt -->
   <div id="lockHint" class="hidden">
-    <div class="lh-title">🎯 CLIQUE AQUI PARA TRAVAR A MIRA FPS (MODO DOOM)</div>
-    <div class="lh-sub">WASD Mover · Shift Correr · Clique Esq. Atirar · Botão Dir. / F Construir · ESC Soltar Mouse</div>
+    <div class="lh-title">🎯 CLIQUE NA ARENA PARA ATIVAR A MIRA DOOM 360°</div>
+    <div class="lh-sub">Mouse Olhar 360° · WASD Mover · Clique Esq. Atirar · Botão Dir. / F Construir · ESC Menu</div>
   </div>
 
   <!-- Compact Left Combat Feed -->
@@ -53,7 +53,7 @@
       <div>
         <div class="hud-strip">
           <span class="brand-title">⚔️ Tower Siege</span>
-          <span class="badge-3d">v4.0 DOOM 3D</span>
+          <span class="badge-3d">v4.1 DOOM 3D</span>
           <div class="stat-chip wave"><span class="lbl">Onda</span><span id="hudWave" class="val">0/15</span></div>
           <div class="stat-chip lives"><span class="lbl">❤️</span><span id="hudLives" class="val">20</span></div>
           <div class="stat-chip"><span class="lbl">💰</span><span id="hudGold" class="val">250g</span></div>
@@ -71,6 +71,7 @@
           <button id="btnQuality" class="btn btn-sm">✨ 3D: Ultra</button>
           <button id="btnHudLeaderboard" class="btn btn-sm btn-gold">🏆 Ranking</button>
           <button id="btnNewMap" class="btn btn-sm">🗺️ Novo</button>
+          <button id="btnEscMenu" class="btn btn-sm btn-gold" title="Abrir Menu (ESC)">☰ [ESC] Menu</button>
         </div>
         <div class="radar-box">
           <div class="radar-head"><span>📡 RADAR TÁTICO</span><span>🟢 PORTAL · 🔴 CASTELO</span></div>
@@ -108,6 +109,53 @@
           <span class="s-ico">👑</span>
           <div class="s-txt"><div class="s-name">[R] Édito</div><div id="spellSt_edict" class="s-st">PRONTO</div></div>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ESC Pause / Tactical Menu Modal -->
+  <div id="pauseModal" class="overlay hidden">
+    <div class="modal-box pause-box">
+      <div class="modal-title" style="font-size:1.6rem;">⏸ Menu da Cidadela</div>
+      <div class="modal-sub" style="margin-bottom:10px;">Jogo Pausado · Pressione ESC para voltar</div>
+
+      <div class="setting-card">
+        <div class="setting-row">
+          <span>🎯 Sensibilidade do Mouse: <b id="sensValLabel">1.0×</b></span>
+          <input id="sensSlider" type="range" min="0.4" max="2.4" step="0.1" value="1.0" />
+        </div>
+        <div class="setting-row">
+          <span>↕️ Inverter Eixo Vertical (Y)</span>
+          <button id="btnInvertY" class="btn btn-sm">OFF</button>
+        </div>
+        <div class="setting-row">
+          <span>🌍 Bioma 3D Atual</span>
+          <select id="pauseBiomeSelect" class="biome-select">
+            <option value="ruins">🏰 Ruínas Eternas</option>
+            <option value="volcanic">🌋 Abismo Vulcânico</option>
+            <option value="glacial">❄️ Fortaleza Glacial</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pause-actions">
+        <button id="btnResumeGame" class="btn btn-primary" style="width:100%;">▶ CONTINUAR BATALHA</button>
+        <div class="pause-row">
+          <button id="btnPauseNewMap" class="btn">🗺️ Novo Mapa</button>
+          <button id="btnPauseLeaderboard" class="btn btn-gold">🏆 Ranking Global</button>
+        </div>
+        <button id="btnPauseMainMenu" class="btn" style="border-color:#9e3139;color:#ffb4b4;">🏠 Voltar ao Menu Principal</button>
+      </div>
+
+      <div class="pause-keys">
+        <div><b>WASD</b>: Mover / Strafe</div>
+        <div><b>Mouse</b>: Olhar 360°</div>
+        <div><b>Shift / Espaço</b>: Sprint / Pular</div>
+        <div><b>Clique Esq.</b>: Atirar (Besta FPS)</div>
+        <div><b>1–5 + F / Dir.</b>: Construir / Evoluir</div>
+        <div><b>V / G</b>: Vender / Iniciar Onda</div>
+        <div><b>Q / E / R</b>: Feitiços Ativos</div>
+        <div><b>ESC</b>: Abrir / Fechar Menu</div>
       </div>
     </div>
   </div>
