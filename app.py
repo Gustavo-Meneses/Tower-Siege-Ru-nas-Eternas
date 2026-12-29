@@ -1,5 +1,5 @@
 """
-Tower Siege: Ruínas Eternas — v3.3 Cenários Vivos (Wrapper Fullscreen Streamlit)
+Tower Siege: Ruínas Eternas — v3.4 Cenários Vivos (Wrapper Fullscreen Streamlit)
 - Trava o iframe em 100vw × 100dvh (sem cortar rodapé em zoom 67%, 80% ou 100%).
 - Invalida cache automaticamente sempre que index.html, css/* ou js/* mudarem.
 - Injeta automaticamente SUPABASE_URL / SUPABASE_ANON_KEY de st.secrets, se existirem.
@@ -12,7 +12,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Tower Siege: Ruínas Eternas — v3.3",
+    page_title="Tower Siege: Ruínas Eternas — v3.4",
     page_icon="🏰",
     layout="wide",
     initial_sidebar_state="collapsed",
