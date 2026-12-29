@@ -185,6 +185,23 @@ TS.Renderer = class Renderer {
     this.resizeHiDPI();
   }
 
+  fitToContainer() {
+    const holder = this.canvas.parentElement;
+    if (!holder) return;
+    const availW = holder.clientWidth - 2;
+    const availH = holder.clientHeight - 2;
+    if (availW <= 10 || availH <= 10) return;
+    const aspect = this.W / this.H; // Exact 14:10 aspect ratio
+    let drawW = availW;
+    let drawH = drawW / aspect;
+    if (drawH > availH) {
+      drawH = availH;
+      drawW = drawH * aspect;
+    }
+    this.canvas.style.width = `${Math.floor(drawW)}px`;
+    this.canvas.style.height = `${Math.floor(drawH)}px`;
+  }
+
   resizeHiDPI() {
     const maxDpr = this.quality === 'low' ? 1 : 2;
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
@@ -193,6 +210,7 @@ TS.Renderer = class Renderer {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.ctx.imageSmoothingEnabled = true;
     this.ctx.imageSmoothingQuality = this.quality === 'low' ? 'medium' : 'high';
+    this.fitToContainer();
   }
 
   render(state, time) {

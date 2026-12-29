@@ -967,16 +967,23 @@ TS.Game = class Game {
   }
 
   renderInspector() {
-    const card = document.getElementById('inspectorCard');
+    const body = document.getElementById('inspectorBody');
+    const empty = document.getElementById('inspectorEmpty');
     const tw = this.inspectedTower;
-    if (!tw) { card.style.display = 'none'; return; }
-    card.style.display = 'block';
+    if (!tw) {
+      body.style.display = 'none';
+      empty.style.display = 'flex';
+      document.getElementById('inspTitle').textContent = '🎯 Comando Tático';
+      return;
+    }
+    empty.style.display = 'none';
+    body.style.display = 'block';
     const spec = TS.CONFIG.TOWERS[tw.type];
     const stats = this.getTowerStats(tw);
     const upgCost = this.getUpgradeCost(tw);
     const refund = Math.round(tw.spent * TS.CONFIG.SELL_RATIO);
 
-    document.getElementById('inspTitle').textContent = `${spec.icon} ${spec.name} · Nv.${tw.level} (${spec.dmgLabel})`;
+    document.getElementById('inspTitle').textContent = `${spec.icon} ${spec.name} · Nv.${tw.level}`;
     document.getElementById('inspDmg').textContent = stats.damage;
     document.getElementById('inspRange').textContent = stats.range.toFixed(1);
     document.getElementById('inspRate').textContent = `${stats.fireRate.toFixed(1)}/s`;
@@ -1231,6 +1238,11 @@ TS.Game = class Game {
     };
 
     window.addEventListener('resize', () => this.renderer.resizeHiDPI());
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => this.renderer.fitToContainer());
+      ro.observe(this.canvas.parentElement);
+    }
+    requestAnimationFrame(() => this.renderer.fitToContainer());
   }
 
   togglePause() {
