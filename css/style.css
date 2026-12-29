@@ -1,4 +1,4 @@
-/* Tower Siege 3D: DOOM Citadel — v4.0 First-Person 3D HUD */
+/* Tower Siege 3D: DOOM Citadel — v4.1 DOOM Controls & ESC Menu */
 @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&display=swap');
 
 :root {
@@ -591,3 +591,67 @@ html, body {
   .controls-grid, .biome-cards, .upgrade-grid { grid-template-columns: 1fr; }
   #radarCanvas { width: 150px; height: 107px; }
 }
+
+/* ── v4.1 Active FPS Cursor Hide & ESC Pause Menu Styling ── */
+#glCanvas.fps-active { cursor: none; }
+
+.pause-box {
+  max-width: 520px !important;
+  padding: 22px 22px !important;
+}
+
+.pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.pause-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.setting-card {
+  background: rgba(7, 9, 16, 0.8);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
+.setting-row input[type="range"] {
+  flex: 1;
+  max-width: 210px;
+  accent-color: var(--gold-bright);
+  cursor: pointer;
+}
+
+.pause-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  text-align: left;
+  font-size: 0.69rem;
+  color: var(--text-dim);
+  background: rgba(6, 8, 14, 0.72);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 7px;
+  padding: 8px 10px;
+  margin-top: 10px;
+}
+.pause-keys b { color: var(--gold-bright); }
