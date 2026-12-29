@@ -1,36 +1,42 @@
-# 🏰 Tower Siege: Ruínas Eternas (v2.0 HD)
+# 🏰 Tower Siege: Ruínas Eternas — v3.0 Dark Citadel Edition
 
-Versão 100% Web em **HTML5 Canvas 2D HD (60 FPS nativos)** com arquitetura modular de mini-engine, zero dependências externas e publicação direta via **GitHub Pages**.
+Jogo Tower Defense Roguelike 100% Web a **60 FPS nativos**, compatível com **GitHub Pages** e **Streamlit Cloud**.
 
-## ✨ Novidades da v2.0 HD
-- **Fim do visual 8-bit:** renderização HiDPI (`devicePixelRatio`), anti-aliasing ativo, texturas procedurais PBR-style (ruído FBM + lajes Voronoi com sombreamento direcional), iluminação aditiva dinâmica (`lighter`), brasas atmosféricas e torres com peças animadas/rotativas.
-- **Suporte nativo a texturas Open-Source (CC0):** coloque `terrain.jpg` e `path.jpg` em `assets/textures/` ou teste qualquer imagem do Poly Haven / ambientCG ao vivo pelos botões abaixo da arena.
-- **3 Biomas selecionáveis:** *Ruínas Eternas*, *Abismo Vulcânico* e *Fortaleza Glacial*.
-- **Progressão completa:** 5 torres evoluíveis até o Nível 3, seletor de mira (*Primeiro*, *Mais Forte*, *Mais Perto*), venda com 70% de reembolso, 6 tipos de inimigos (incluindo Dragão Boss com asas animadas), 10 melhorias roguelike funcionais, velocidade 1×/2×, Auto-Onda, áudio procedural via Web Audio API e recorde persistente em `localStorage`.
+## ✨ Novidades da v3.0 Dark Citadel
+- **Feitiços Ativos com Recarga (`Q` / `W` / `E`):**
+  - `Q` **Chuva de Meteoros:** mira no mapa e invoca 5 meteoros mágicos que deixam crateras de lava com dano contínuo.
+  - `W` **Nevasca Global:** congela todos os inimigos (-75% vel.), causa dano glacial e interrompe invocações de Necromantes/Lich.
+  - `E` **Édito Dourado:** concede ouro imediato, dobra o ouro de abates (2×) e acelera a cadência das torres em +35%.
+- **Novos Inimigos, Tipos de Dano & Chefes Épicos:**
+  - **Tipos de Dano:** `Físico` (Arqueiro/Canhão), `Mágico` (Mago/Gelo — ignora armadura) e `Perfurante` (Balista — +25% bônus contra blindados).
+  - **Cavaleiro Blindado** (65% armadura), **Necromante** (invoca Esqueletos com runas), **Golem de Obsidiana** (se estilhaça em 2 fragmentos rápidos ao morrer) e **Troll Regenerador**.
+  - **Chefes com Barra de Vida no Topo:** **Senhor Lich** (Ondas 8, 13 e 15 — Escudo Arcano + invocações) e **Dragão Ancião** (Onda 15 — sopro flamejante que atordoa torres!).
+- **Iluminação Dinâmica 2D Real + Trilha Sonora Dark Fantasy Procedural:**
+  - Lightmap em tempo real: projéteis, torres, portais, meteoros e runas iluminam o terreno ao redor (com seletor `Ultra / Alto / Leve` no HUD).
+  - Sequenciador musical em Ré Menor Harmônica (Web Audio API) que alterna entre **Calmo**, **Batalha** e **Boss**.
+- **Ranking Global (Supabase REST + Fallback Local):**
+  - Funciona imediatamente no modo local (`localStorage`).
+  - Para ativar o **Ranking Global online**, crie um projeto grátis no Supabase, execute `supabase_leaderboard.sql` no SQL Editor e adicione a URL + chave `anon`:
+    - No **Streamlit Cloud**: em *App Settings → Secrets*:
+      ```toml
+      SUPABASE_URL = "https://SEU-PROJETO.supabase.co"
+      SUPABASE_ANON_KEY = "SUA-CHAVE-ANON"
+      ```
+    - No **GitHub Pages**: preencha `supabaseUrl` e `supabaseAnonKey` em `js/config.js`.
 
-## 📁 Estrutura do Repositório
+## 📁 Estrutura
 ```
-├── index.html
-├── css/
-│   └── style.css
+├── app.py                     # Wrapper Fullscreen para Streamlit Cloud
+├── requirements.txt           # Dependência mínima do Streamlit
+├── index.html                 # Entrada direta para GitHub Pages
+├── supabase_leaderboard.sql   # Tabela + RLS para Ranking Global
+├── css/style.css
 ├── js/
-│   ├── config.js       # Torres, inimigos, biomas e melhorias
-│   ├── textures.js     # Gerador HD procedural + loader de texturas CC0
-│   ├── audio.js        # Sintetizador Web Audio API
-│   ├── renderer.js     # Renderizador HD Canvas 2D + iluminação + partículas
-│   └── game.js         # Game loop com delta time, IA e UI
-├── assets/
-│   └── textures/       # Coloque terrain.jpg e path.jpg (CC0) aqui
-├── ASSETS_LICENSES.md
-└── README.md
+│   ├── config.js              # Balanceamento, feitiços, chefes e config Supabase
+│   ├── textures.js            # Texturas HD procedurais + loader CC0
+│   ├── audio.js               # Trilha sonora procedural + SFX
+│   ├── leaderboard.js         # Cliente REST Supabase + LocalStorage
+│   ├── renderer.js            # Lightmap dinâmico + efeitos pesados + sprites HD
+│   └── game.js                # Loop 60 FPS, mecânicas e interface
+└── assets/textures/           # Opcional: terrain.jpg e path.jpg (CC0)
 ```
-
-## 🚀 Deploy Instantâneo (Zero Instalação Local)
-1. Suba estes arquivos para a branch `main` do seu repositório no GitHub.
-2. Vá em **Settings → Pages → Build and deployment → Source: Deploy from a branch (`main` / `root`)**.
-3. Em ~1 minuto o jogo estará online a 60 FPS em qualquer navegador ou celular.
-
-## ☁️ Deploy no Streamlit Cloud (Alternativa)
-Se quiser manter o jogo no Streamlit Cloud usando a mesma engine 60 FPS:
-1. Certifique-se de que `app.py` e `requirements.txt` estão na raiz do repositório junto com `index.html`, `css/` e `js/`.
-2. Nas configurações do app no Streamlit Cloud, aponte o **Main file path** para `app.py`.
