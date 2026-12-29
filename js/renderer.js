@@ -237,12 +237,19 @@ TS.Renderer = class Renderer {
     // 3. Hover Range / Spell Targeting Reticle
     this._drawHoverAndRanges(ctx, state, T, time);
 
-    // 4. Towers
+    // 4. Biome Scenery Props (Trees, Volcanoes, Ice Mountains, Ruins, Crystals)
+    if (state.props && state.props.length > 0) {
+      for (const pr of state.props) {
+        this._drawPropHD(ctx, pr, T, time, state.inspectedProp === pr);
+      }
+    }
+
+    // 5. Towers
     for (const tw of state.towers) {
       this._drawTowerHD(ctx, tw, T, time, state.inspectedTower === tw, state.edictTimer > 0);
     }
 
-    // 5. Enemies (Y-sorted)
+    // 6. Enemies (Y-sorted)
     const sortedEnemies = [...state.enemies].sort((a, b) => a.y - b.y);
     for (const e of sortedEnemies) {
       this._drawEnemyHD(ctx, e, time, state.edictTimer > 0);
@@ -331,6 +338,20 @@ TS.Renderer = class Renderer {
         addLight(e.x, e.y, 82, 'rgba(75, 255, 155, 0.52)');
       } else if (e.type === 'wraith') {
         addLight(e.x, e.y, 65, 'rgba(170, 110, 255, 0.45)');
+      }
+    }
+
+    // Scenic environment lights (Volcanoes, Lava Pools, Ruin Braziers, Ice Crystals)
+    if (state.props) {
+      for (const pr of state.props) {
+        const px = pr.col * T + T / 2, py = pr.row * T + T / 2;
+        const flick = 0.9 + Math.sin(time * 6.5 + pr.seed) * 0.12;
+        if (pr.kind === 'volcano')      addLight(px, py - 6, 138 * flick, 'rgba(255, 95, 28, 0.88)');
+        else if (pr.kind === 'lava_pool')    addLight(px, py, 108 * flick, 'rgba(255, 110, 32, 0.72)');
+        else if (pr.kind === 'ruin_arch')    addLight(px, py - 4, 105 * flick, 'rgba(255, 175, 75, 0.68)');
+        else if (pr.kind === 'ruin_pillar')  addLight(px, py - 6, 78 * flick, 'rgba(255, 165, 65, 0.50)');
+        else if (pr.kind === 'ice_crystal')  addLight(px, py - 4, 96 * flick, 'rgba(95, 235, 255, 0.68)');
+        else if (pr.kind === 'charred_tree') addLight(px, py, 64 * flick, 'rgba(255, 95, 35, 0.36)');
       }
     }
 
@@ -441,6 +462,283 @@ TS.Renderer = class Renderer {
       ctx.beginPath(); ctx.roundRect(x + 3, y + 3, T - 6, T - 6, 8); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
+  }
+
+  _drawPropHD(ctx, pr, T, time, isInspected) {
+    const cx = pr.col * T + T / 2;
+    const cy = pr.row * T + T / 2;
+    const s = pr.scale || 1;
+    const sway = Math.sin(time * 1.9 + pr.seed) * 2.1;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Selection halo when inspecting a scenery obstacle
+    if (isInspected) {
+      ctx.strokeStyle = pr.clearable ? '#ffd966' : '#38d9f5';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(0, 0, 31, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (pr.kind === 'moss_pond') {
+      // Gentle animated water shimmer ripples
+      const r1 = 8 + ((time * 7 + pr.seed * 3) % 14);
+      const a = Math.max(0, 1 - r1 / 22) * 0.25;
+      ctx.strokeStyle = `rgba(170, 235, 240, ${a})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, r1, r1 * 0.72, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (pr.kind === 'lava_pool') {
+      // Bubbling magma glow & popping lava blisters
+      const pulse = 0.85 + Math.sin(time * 5 + pr.seed) * 0.15;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 24 * s * pulse);
+      g.addColorStop(0, 'rgba(255, 235, 135, 0.55)');
+      g.addColorStop(0.55, 'rgba(255, 95, 20, 0.25)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(0, 0, 24 * s * pulse, 18 * s * pulse, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      const bx = Math.sin(pr.seed * 7) * 9, by = Math.cos(pr.seed * 5) * 6;
+      const br = 2 + Math.abs(Math.sin(time * 3.4 + pr.seed)) * 3.5;
+      ctx.fillStyle = '#ffe588';
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+    } else if (pr.kind === 'frozen_lake') {
+      // Subtle specular glint moving across frozen surface
+      const gl = 0.15 + Math.abs(Math.sin(time * 1.4 + pr.seed)) * 0.22;
+      ctx.strokeStyle = `rgba(235, 250, 255, ${gl})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-14, -9); ctx.lineTo(-4, -15); ctx.stroke();
+    } else if (pr.kind === 'ancient_oak') {
+      // Heavy gnarled trunk + multi-layered painted oak canopy with wind sway
+      ctx.fillStyle = '#3d2a1c';
+      ctx.beginPath();
+      ctx.moveTo(-7, 14); ctx.quadraticCurveTo(-5, 2, -4, -4);
+      ctx.lineTo(4, -4); ctx.quadraticCurveTo(5, 2, 8, 14);
+      ctx.closePath(); ctx.fill();
+      const clusters = [
+        [-11, -2, 14, '#1b3818', '#2d5724'],
+        [11, -1,  13, '#1a3417', '#2b5222'],
+        [0,  -12, 17, '#22451c', '#3d702c'],
+        [-6, -9,  12, '#2d5924', '#4e8736'],
+        [7,  -9,  11, '#264f20', '#457c30'],
+      ];
+      for (const [ox, oy, rad, dark, light] of clusters) {
+        const lx = ox + sway * 0.7, ly = oy;
+        const g = ctx.createRadialGradient(lx - rad * 0.3, ly - rad * 0.35, 2, lx, ly, rad * s);
+        g.addColorStop(0, light); g.addColorStop(1, dark);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(lx, ly, rad * s, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (pr.kind === 'pine_tree' || pr.kind === 'snow_pine') {
+      const isSnow = pr.kind === 'snow_pine';
+      // Trunk
+      ctx.fillStyle = '#3b281c';
+      ctx.fillRect(-3.5, 6, 7, 12);
+      // 3 tiered conifer layers (2.5D top-down perspective)
+      const tiers = [
+        { y: 4,  r: 22 * s, c1: isSnow ? '#355c6e' : '#1b3a22', c2: isSnow ? '#1a3342' : '#0f2214' },
+        { y: -5, r: 17 * s, c1: isSnow ? '#5b8ba3' : '#26522c', c2: isSnow ? '#25485c' : '#142e18' },
+        { y: -14,r: 12 * s, c1: isSnow ? '#d4f1ff' : '#3b733c', c2: isSnow ? '#6fa3bd' : '#1c3e20' },
+      ];
+      for (let ti = 0; ti < tiers.length; ti++) {
+        const t = tiers[ti];
+        const sx = sway * (0.4 + ti * 0.3);
+        const g = ctx.createRadialGradient(sx - 4, t.y - 4, 2, sx, t.y, t.r);
+        g.addColorStop(0, t.c1); g.addColorStop(1, t.c2);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        const spikes = 9;
+        for (let i = 0; i < spikes * 2; i++) {
+          const a = (i / (spikes * 2)) * Math.PI * 2 + pr.rot;
+          const rad = i % 2 === 0 ? t.r : t.r * 0.68;
+          const px = sx + Math.cos(a) * rad, py = t.y + Math.sin(a) * rad * 0.88;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        if (isSnow && ti >= 1) {
+          ctx.fillStyle = 'rgba(235, 248, 255, 0.72)';
+          ctx.beginPath();
+          ctx.arc(sx - 2, t.y - 2, t.r * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (pr.kind === 'ruin_arch' || pr.kind === 'ruin_pillar') {
+      const isArch = pr.kind === 'ruin_arch';
+      // Carved masonry stone pillars + mossy lintel + flickering brazier flame
+      const drawStonePillar = (px, py, rad) => {
+        const pg = ctx.createRadialGradient(px - 2, py - 3, 1, px, py, rad);
+        pg.addColorStop(0, '#9c968a'); pg.addColorStop(0.65, '#59554e'); pg.addColorStop(1, '#2a2826');
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1f1e1c'; ctx.lineWidth = 1.2; ctx.stroke();
+      };
+      if (isArch) {
+        drawStonePillar(-15, 2, 10);
+        drawStonePillar(15, 2, 10);
+        // Broken stone arch beam across top
+        const ag = ctx.createLinearGradient(-20, -14, 20, -2);
+        ag.addColorStop(0, '#8d877b'); ag.addColorStop(1, '#44413c');
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.roundRect(-21, -14, 42, 11, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#242220'; ctx.lineWidth = 1.2; ctx.stroke();
+        // Moss patches
+        ctx.fillStyle = 'rgba(72, 118, 48, 0.75)';
+        ctx.beginPath(); ctx.ellipse(-10, -12, 7, 3.5, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(12, 4, 5, 3, -0.3, 0, Math.PI * 2); ctx.fill();
+      } else {
+        drawStonePillar(0, 2, 13);
+        // Fallen stone slab beside pillar
+        ctx.fillStyle = '#5c5850';
+        ctx.save(); ctx.rotate(pr.rot);
+        ctx.beginPath(); ctx.roundRect(4, 4, 15, 8, 2); ctx.fill();
+        ctx.restore();
+      }
+      // Flickering warm brazier torch flame
+      const fy = isArch ? -11 : -4;
+      const fp = 1 + Math.sin(time * 11 + pr.seed) * 0.2;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const fg = ctx.createRadialGradient(0, fy, 1, 0, fy, 14 * fp);
+      fg.addColorStop(0, '#fff7c2'); fg.addColorStop(0.45, 'rgba(255, 140, 35, 0.8)'); fg.addColorStop(1, 'rgba(255, 80, 10, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.arc(0, fy, 14 * fp, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#fff1a8';
+      ctx.beginPath(); ctx.arc(0, fy, 3.2 * fp, 0, Math.PI * 2); ctx.fill();
+    } else if (pr.kind === 'volcano') {
+      // Sculpted volcanic cone + magma crater + animated lava veins & rising ash puff
+      const vg = ctx.createRadialGradient(-7, -9, 5, 0, 2, 31 * s);
+      vg.addColorStop(0, '#5a433d');
+      vg.addColorStop(0.55, '#332524');
+      vg.addColorStop(1, '#181113');
+      ctx.fillStyle = vg;
+      ctx.beginPath();
+      const pts = 10;
+      for (let i = 0; i < pts; i++) {
+        const a = (i / pts) * Math.PI * 2;
+        const rad = (27 + (i % 2 === 0 ? 4 : -2)) * s;
+        const px = Math.cos(a) * rad, py = 2 + Math.sin(a) * rad * 0.82;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#120b0c'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      // Lava streams trickling down volcano slopes
+      ctx.strokeStyle = 'rgba(255, 95, 25, 0.82)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-4, -8); ctx.quadraticCurveTo(-11, 2, -14, 14);
+      ctx.moveTo(5, -7); ctx.quadraticCurveTo(10, 4, 16, 11);
+      ctx.stroke();
+
+      // Glowing magma crater rim at apex
+      const pulse = 0.88 + Math.sin(time * 5.5 + pr.seed) * 0.16;
+      const cg = ctx.createRadialGradient(0, -10, 1, 0, -10, 12 * s * pulse);
+      cg.addColorStop(0, '#fff7b0'); cg.addColorStop(0.45, '#ff6d1a'); cg.addColorStop(1, '#5e140b');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.ellipse(0, -10, 11 * s, 7.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Soft animated smoke ring drifting upward from crater
+      const smokePhase = (time * 0.55 + pr.seed) % 1;
+      ctx.fillStyle = `rgba(45, 38, 42, ${(1 - smokePhase) * 0.35})`;
+      ctx.beginPath();
+      ctx.arc(Math.sin(time * 2 + pr.seed) * 5, -14 - smokePhase * 22, 6 + smokePhase * 11, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pr.kind === 'basalt_spire') {
+      // Hexagonal dark volcanic rock columns with magma glow at base
+      const cols = [[-8, 4, 9, 14], [7, 6, 8, 12], [0, -2, 11, 20]];
+      for (const [bx, by, bw, bh] of cols) {
+        const bg = ctx.createLinearGradient(bx - bw, by - bh, bx + bw, by + 6);
+        bg.addColorStop(0, '#5a4e54'); bg.addColorStop(0.5, '#2b2429'); bg.addColorStop(1, '#141014');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.moveTo(bx - bw, by + 6); ctx.lineTo(bx - bw * 0.75, by - bh * 0.75);
+        ctx.lineTo(bx, by - bh); ctx.lineTo(bx + bw * 0.75, by - bh * 0.7);
+        ctx.lineTo(bx + bw, by + 6);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 110, 45, 0.35)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+    } else if (pr.kind === 'charred_tree') {
+      // Dead twisted ashwood branches with glowing ember tips
+      ctx.strokeStyle = '#2d2220';
+      ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 14); ctx.quadraticCurveTo(-3, 2, -2, -10); ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-2, -2); ctx.quadraticCurveTo(-12, -8, -16, -15);
+      ctx.moveTo(-1, -6); ctx.quadraticCurveTo(9, -11, 14, -17);
+      ctx.moveTo(-2, -9); ctx.lineTo(3, -20);
+      ctx.stroke();
+      // Glowing embers clinging to branches
+      const ep = 0.65 + Math.sin(time * 7 + pr.seed) * 0.35;
+      ctx.fillStyle = `rgba(255, 120, 35, ${ep})`;
+      for (const [ex, ey] of [[-15, -14], [13, -16], [2, -19]]) {
+        ctx.beginPath(); ctx.arc(ex, ey, 2.3, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (pr.kind === 'ice_mountain') {
+      // Faceted 2.5D glacial mountain peak (sunlit snow side + deep cobalt shadow side)
+      const h = 28 * s, w = 28 * s;
+      // Back secondary peak
+      ctx.fillStyle = '#315473';
+      ctx.beginPath(); ctx.moveTo(-w * 0.85, 12); ctx.lineTo(-w * 0.35, -h * 0.72); ctx.lineTo(w * 0.2, 12); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#9fd3f0';
+      ctx.beginPath(); ctx.moveTo(-w * 0.85, 12); ctx.lineTo(-w * 0.35, -h * 0.72); ctx.lineTo(-w * 0.22, 12); ctx.closePath(); ctx.fill();
+
+      // Main central peak — shadow side (right)
+      const shg = ctx.createLinearGradient(0, -h, w, 16);
+      shg.addColorStop(0, '#5a94bc'); shg.addColorStop(0.5, '#2b5275'); shg.addColorStop(1, '#18304a');
+      ctx.fillStyle = shg;
+      ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(w, 15); ctx.lineTo(-2, 17); ctx.closePath(); ctx.fill();
+
+      // Main central peak — sunlit snow/ice face (left)
+      const lig = ctx.createLinearGradient(-w, -h, 2, 16);
+      lig.addColorStop(0, '#ffffff'); lig.addColorStop(0.45, '#bce8ff'); lig.addColorStop(1, '#5894bd');
+      ctx.fillStyle = lig;
+      ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(-w * 0.92, 15); ctx.lineTo(-2, 17); ctx.closePath(); ctx.fill();
+
+      // Crisp ridge highlight
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(-2, 15); ctx.stroke();
+    } else if (pr.kind === 'ice_crystal') {
+      // Translucent glowing frost crystal cluster
+      const pulse = 0.88 + Math.sin(time * 4.5 + pr.seed) * 0.14;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const cg = ctx.createRadialGradient(0, -4, 2, 0, -4, 22 * pulse);
+      cg.addColorStop(0, 'rgba(130, 245, 255, 0.55)'); cg.addColorStop(1, 'rgba(0, 180, 230, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(0, -4, 22 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      const shards = [
+        { ang: -0.45, len: 18, w: 6, col: '#5ad8f5' },
+        { ang: 0.42,  len: 16, w: 5.5, col: '#3bb5db' },
+        { ang: 0.04,  len: 24, w: 7.5, col: '#b8f7ff' },
+      ];
+      for (const sh of shards) {
+        ctx.save();
+        ctx.translate(0, 8);
+        ctx.rotate(sh.ang);
+        const sg = ctx.createLinearGradient(-sh.w, -sh.len, sh.w, 0);
+        sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.4, sh.col); sg.addColorStop(1, '#1a688a');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.moveTo(0, -sh.len); ctx.lineTo(sh.w, -sh.len * 0.35); ctx.lineTo(sh.w * 0.7, 2);
+        ctx.lineTo(-sh.w * 0.7, 2); ctx.lineTo(-sh.w, -sh.len * 0.35);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 0.9; ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
   }
 
   _drawTowerHD(ctx, tw, T, time, isInspected, edictActive) {

@@ -23,6 +23,10 @@ TS.Game = class Game {
     this.mouseY = -1;
     this.selectedTowerType = null;
     this.inspectedTower = null;
+    this.inspectedProp = null;
+    this.props = this.generateBiomeProps(this.grid, this.path, this.biomeId, this.mapSeed);
+    this.inspectedProp = null;
+    this.props = [];
     this.targetingSpell = null;
 
     this.highScore = Number(localStorage.getItem('ts_ruinas_highscore') || 0);
@@ -58,35 +62,165 @@ TS.Game = class Game {
     const rng = Game.mulberry32(seed);
     const W = TS.CONFIG.GRID_W, H = TS.CONFIG.GRID_H;
     const grid = Array.from({ length: H }, () => Array(W).fill(0));
-    const entryRow = 2 + Math.floor(rng() * (H - 4));
-    const exitRow = 2 + Math.floor(rng() * (H - 4));
     const path = [];
-    let col = 0, row = entryRow;
-    grid[row][col] = 1;
-    path.push([col, row]);
 
-    while (col < W - 1) {
-      if (rng() < 0.48 && col > 0 && col < W - 2) {
-        const dir = rng() < 0.5 ? -1 : 1;
-        const steps = 1 + Math.floor(rng() * 3);
-        for (let s = 0; s < steps; s++) {
-          const nr = row + dir;
-          if (nr >= 1 && nr <= H - 2 && grid[nr][col] === 0) {
-            row = nr; grid[row][col] = 1; path.push([col, row]);
-          } else break;
+    // Optimized balanced serpentine path using 3 vertical inflection columns so the whole arena is active
+    const flip = rng() < 0.5;
+    const rStart = flip ? (1 + Math.floor(rng() * 2)) : (H - 3 + Math.floor(rng() * 2));
+    const rMid1  = flip ? (H - 3 + Math.floor(rng() * 2)) : (1 + Math.floor(rng() * 2));
+    const rMid2  = flip ? (1 + Math.floor(rng() * 3)) : (H - 4 + Math.floor(rng() * 3));
+    const rEnd   = 2 + Math.floor(rng() * (H - 4));
+
+    const bendCols = [
+      2 + Math.floor(rng() * 2), // col 2..3
+      6 + Math.floor(rng() * 2), // col 6..7
+      10 + Math.floor(rng() * 2), // col 10..11
+    ];
+    const targetRows = [rMid1, rMid2, rEnd];
+
+    let col = 0, row = rStart;
+    const pushCell = (c, r) => {
+      if (grid[r][c] === 0) {
+        grid[r][c] = 1;
+        path.push([c, r]);
+      }
+    };
+    pushCell(col, row);
+
+    for (let b = 0; b < bendCols.length; b++) {
+      const targetC = bendCols[b];
+      const targetR = targetRows[b];
+      while (col < targetC) { col++; pushCell(col, row); }
+      while (row !== targetR) {
+        row += targetR > row ? 1 : -1;
+        pushCell(col, row);
+      }
+    }
+    while (col < W - 1) { col++; pushCell(col, row); }
+    return { grid, path };
+  }
+
+  generateBiomeProps(grid, path, biomeId, seed) {
+    const rng = Game.mulberry32(seed + 4242);
+    const W = TS.CONFIG.GRID_W, H = TS.CONFIG.GRID_H;
+    const catalog = TS.CONFIG.SCENERY[biomeId] || TS.CONFIG.SCENERY.ruins;
+
+    // Remove previous scenery props from grid while keeping towers & path intact
+    for (let r = 0; r < H; r++) {
+      for (let c = 0; c < W; c++) {
+        if (grid[r][c] && grid[r][c].isProp) grid[r][c] = 0;
+      }
+    }
+
+    const pathDist = (c, r) => {
+      let best = 99;
+      for (const [pc, pr] of path) {
+        const d = Math.hypot(c - pc, r - pr);
+        if (d < best) best = d;
+      }
+      return best;
+    };
+
+    // Categorize empty cells: far pockets (ideal for Volcanoes/Ice Mountains/Lakes) vs edge/near cells
+    const farCells = [];
+    const midCells = [];
+    for (let r = 0; r < H; r++) {
+      for (let c = 0; c < W; c++) {
+        if (grid[r][c] !== 0) continue;
+        const d = pathDist(c, r);
+        if (d >= 1.95) farCells.push([c, r]);
+        else if (d >= 1.35) midCells.push([c, r]);
+      }
+    }
+
+    const shuffle = (arr) => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    };
+    shuffle(farCells);
+    shuffle(midCells);
+
+    const props = [];
+    const used = new Set();
+    const hasAdjacentProp = (c, r) => {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (used.has(`${c + dc},${r + dr}`)) return true;
         }
       }
-      col++;
-      if (grid[row][col] === 0) { grid[row][col] = 1; path.push([col, row]); }
+      return false;
+    };
+
+    const addProp = (c, r, tpl) => {
+      const prop = {
+        isProp: true,
+        col: c, row: r,
+        kind: tpl.kind,
+        name: tpl.name,
+        icon: tpl.icon,
+        desc: tpl.desc,
+        clearable: tpl.clearable,
+        clearCost: tpl.clearCost,
+        scale: 0.90 + rng() * 0.22,
+        rot: rng() * Math.PI * 2,
+        seed: Math.floor(rng() * 10000),
+      };
+      grid[r][c] = prop;
+      props.push(prop);
+      used.add(`${c},${r}`);
+    };
+
+    // 1. Place 4–6 Major Biome Landmarks (Volcanoes, Ice Mountains, Lakes, Ancient Oaks, Ruin Arches) in far pockets
+    const majorCount = Math.min(farCells.length, 5 + Math.floor(rng() * 2));
+    let placedMajor = 0;
+    for (const [c, r] of farCells) {
+      if (placedMajor >= majorCount) break;
+      if (hasAdjacentProp(c, r)) continue;
+      const tpl = catalog.major[placedMajor % catalog.major.length];
+      addProp(c, r, tpl);
+      placedMajor++;
     }
-    while (row !== exitRow) {
-      const dir = exitRow > row ? 1 : -1;
-      const nr = row + dir;
-      if (nr >= 1 && nr <= H - 2 && grid[nr][col] === 0) {
-        row = nr; grid[row][col] = 1; path.push([col, row]);
-      } else break;
+
+    // 2. Place 8–11 Minor Clearable Scenery Props (Trees, Basalt Spires, Snow Pines, Ice Crystals, Ruin Pillars)
+    const minorPool = [...farCells.filter(([c, r]) => !used.has(`${c},${r}`)), ...midCells];
+    const targetMinor = 9 + Math.floor(rng() * 3);
+    let placedMinor = 0;
+    for (const [c, r] of minorPool) {
+      if (placedMinor >= targetMinor) break;
+      if (grid[r][c] !== 0) continue;
+      if (hasAdjacentProp(c, r) && rng() < 0.65) continue;
+      const tpl = catalog.minor[Math.floor(rng() * catalog.minor.length)];
+      addProp(c, r, tpl);
+      placedMinor++;
     }
-    return { grid, path };
+
+    // Sort props top-to-bottom by row for clean 2.5D overlap
+    props.sort((a, b) => a.row - b.row || a.col - b.col);
+    return props;
+  }
+
+  clearInspectedProp() {
+    const pr = this.inspectedProp;
+    if (!pr || !pr.clearable) return;
+    if (this.gold < pr.clearCost) return;
+    this.gold -= pr.clearCost;
+    this.grid[pr.row][pr.col] = 0;
+    this.props = this.props.filter(p => p !== pr);
+    this.inspectedProp = null;
+
+    const T = TS.CONFIG.TILE;
+    const cx = pr.col * T + T / 2, cy = pr.row * T + T / 2;
+    const color = this.biomeId === 'glacial' ? '#aeeeff' : this.biomeId === 'volcanic' ? '#ff8a47' : '#8bc34a';
+    this.fx.spawnParticles(cx, cy, color, 16, 105, 3.4);
+    this.fx.spawnRing(cx, cy, 38, color);
+    this.audio.playBuild();
+    this.rebakeMap();
+    this.log(`🪓 ${pr.name} removido de (${pr.col},${pr.row}) (-${pr.clearCost}g)`, 'info');
+    this.renderTowerShop();
+    this.renderInspector();
+    this.syncHUD();
   }
 
   resetCampaign(goToGame = true) {
@@ -108,6 +242,8 @@ TS.Game = class Game {
     this.waveActive = false;
     this.selectedTowerType = null;
     this.inspectedTower = null;
+    this.inspectedProp = null;
+    this.props = this.generateBiomeProps(this.grid, this.path, this.biomeId, this.mapSeed);
     this.targetingSpell = null;
     this.spellCooldowns = { meteor: 0, blizzard: 0, edict: 0 };
     this.blizzardTimer = 0;
@@ -138,7 +274,7 @@ TS.Game = class Game {
   }
 
   rebakeMap() {
-    this.tex.bakeStaticMap(this.grid, this.path, this.biomeId, this.mapSeed);
+    this.tex.bakeStaticMap(this.grid, this.path, this.biomeId, this.mapSeed, this.props);
   }
 
   getCost(baseCost) {
@@ -207,7 +343,7 @@ TS.Game = class Game {
       this.targetingSpell = this.targetingSpell === 'meteor' ? null : 'meteor';
       if (this.targetingSpell) {
         this.selectedTowerType = null;
-        this.inspectedTower = null;
+        this.inspectedTower = null; this.inspectedProp = null;
         this.canvas.style.cursor = 'crosshair';
         this.renderTowerShop();
         this.renderInspector();
@@ -345,7 +481,7 @@ TS.Game = class Game {
     this.gold += refund;
     this.grid[tw.row][tw.col] = 0;
     this.towers = this.towers.filter(t => t !== tw);
-    this.inspectedTower = null;
+    this.inspectedTower = null; this.inspectedProp = null;
     const T = TS.CONFIG.TILE;
     this.fx.spawnText(tw.col * T + T / 2, tw.row * T + T / 2, `+${refund}g`, '#ffd966', 15);
     this.log(`💰 Torre vendida (+${refund}g)`, 'gold');
@@ -956,7 +1092,7 @@ TS.Game = class Game {
         if (!canAfford) return;
         this.targetingSpell = null;
         this.selectedTowerType = sel ? null : t.id;
-        if (this.selectedTowerType) this.inspectedTower = null;
+        if (this.selectedTowerType) this.inspectedTower = null; this.inspectedProp = null;
         this.canvas.style.cursor = this.selectedTowerType ? 'crosshair' : 'default';
         this.renderTowerShop();
         this.renderInspector();
@@ -969,7 +1105,28 @@ TS.Game = class Game {
   renderInspector() {
     const body = document.getElementById('inspectorBody');
     const empty = document.getElementById('inspectorEmpty');
+    const propBox = document.getElementById('inspectorProp');
     const tw = this.inspectedTower;
+    const pr = this.inspectedProp;
+
+    if (pr) {
+      body.style.display = 'none';
+      empty.style.display = 'none';
+      propBox.style.display = 'flex';
+      document.getElementById('inspTitle').textContent = `${pr.icon} ${pr.name}`;
+      document.getElementById('propDesc').textContent = pr.desc;
+      const btnClear = document.getElementById('btnClearProp');
+      if (pr.clearable) {
+        btnClear.style.display = 'inline-flex';
+        btnClear.textContent = `🪓 Remover Obstáculo (${pr.clearCost}g)`;
+        btnClear.disabled = this.gold < pr.clearCost;
+      } else {
+        btnClear.style.display = 'none';
+      }
+      return;
+    }
+
+    propBox.style.display = 'none';
     if (!tw) {
       body.style.display = 'none';
       empty.style.display = 'flex';
@@ -1030,6 +1187,7 @@ TS.Game = class Game {
         let txt = this.targetingSpell === 'meteor' ? '☄️ Clique para lançar Chuva de Meteoros!' : `(${c}, ${r})`;
         if (!this.targetingSpell) {
           if (cell === 1) txt += ' · Estrada de Pedra';
+          else if (cell && cell.isProp) txt += ` · ${cell.icon} ${cell.name}${cell.clearable ? ` (Remover ${cell.clearCost}g)` : ' (Cenário)'}`;
           else if (typeof cell === 'object') txt += ` · ${TS.CONFIG.TOWERS[cell.type].name} Nv.${cell.level}`;
           else if (this.selectedTowerType) txt += ' · Clique para construir';
           else txt += ' · Terreno livre';
@@ -1062,8 +1220,16 @@ TS.Game = class Game {
 
       if (c < 0 || c >= TS.CONFIG.GRID_W || r < 0 || r >= TS.CONFIG.GRID_H) return;
       const cell = this.grid[r][c];
-      if (typeof cell === 'object') {
+      if (cell && cell.isProp) {
         this.selectedTowerType = null;
+        this.inspectedTower = null; this.inspectedProp = null;
+        this.inspectedProp = cell;
+        this.canvas.style.cursor = 'default';
+        this.renderTowerShop();
+        this.renderInspector();
+      } else if (typeof cell === 'object' && cell !== null) {
+        this.selectedTowerType = null;
+        this.inspectedProp = null;
         this.inspectedTower = cell;
         this.canvas.style.cursor = 'default';
         this.renderTowerShop();
@@ -1071,7 +1237,8 @@ TS.Game = class Game {
       } else if (this.selectedTowerType) {
         this.placeTower(c, r);
       } else {
-        this.inspectedTower = null;
+        this.inspectedTower = null; this.inspectedProp = null;
+        this.inspectedProp = null;
         this.renderInspector();
       }
     });
@@ -1083,7 +1250,7 @@ TS.Game = class Game {
       const k = ev.key.toLowerCase();
       if (k === 'escape') {
         this.selectedTowerType = null;
-        this.inspectedTower = null;
+        this.inspectedTower = null; this.inspectedProp = null;
         this.targetingSpell = null;
         this.canvas.style.cursor = 'default';
         this.renderTowerShop();
@@ -1103,7 +1270,7 @@ TS.Game = class Game {
         if (t && this.gold >= this.getCost(t.cost)) {
           this.targetingSpell = null;
           this.selectedTowerType = this.selectedTowerType === t.id ? null : t.id;
-          this.inspectedTower = null;
+          this.inspectedTower = null; this.inspectedProp = null;
           this.canvas.style.cursor = this.selectedTowerType ? 'crosshair' : 'default';
           this.renderTowerShop();
           this.renderInspector();
@@ -1134,6 +1301,7 @@ TS.Game = class Game {
     document.getElementById('btnNewMap').onclick = () => this.resetCampaign(true);
     document.getElementById('btnUpgradeTower').onclick = () => this.upgradeInspectedTower();
     document.getElementById('btnSellTower').onclick = () => this.sellInspectedTower();
+    document.getElementById('btnClearProp').onclick = () => this.clearInspectedProp();
 
     ['first', 'strong', 'close'].forEach((mode) => {
       document.getElementById(`prio_${mode}`).onclick = () => {
@@ -1216,7 +1384,10 @@ TS.Game = class Game {
       document.querySelectorAll('.biome-card').forEach(el => {
         el.classList.toggle('selected', el.dataset.biome === id);
       });
+      this.inspectedProp = null;
+      this.props = this.generateBiomeProps(this.grid, this.path, this.biomeId, this.mapSeed);
       this.rebakeMap();
+      this.renderInspector();
     };
     document.querySelectorAll('.biome-card').forEach(el => { el.onclick = () => setBiome(el.dataset.biome); });
     document.getElementById('biomeSelect').onchange = (e) => setBiome(e.target.value);

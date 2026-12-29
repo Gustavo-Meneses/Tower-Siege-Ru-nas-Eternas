@@ -1,4 +1,4 @@
-// Tower Siege: Ruínas Eternas — v3.0 Dark Citadel Configuration
+// Tower Siege: Ruínas Eternas — v3.3 Biome Scenery & Map Optimization Configuration
 window.TS = window.TS || {};
 
 TS.CONFIG = {
@@ -69,6 +69,41 @@ TS.CONFIG = {
       id: 'edict', name: 'Édito Dourado', icon: '👑', key: 'E',
       cooldown: 40, targeted: false, duration: 9.0,
       desc: '+Ouro imediato, inimigos dão 2× ouro e torres +35% cadência',
+    },
+  },
+
+
+  SCENERY: {
+    ruins: {
+      major: [
+        { kind: 'ancient_oak',   name: 'Carvalho Ancestral',   icon: '🌳', clearable: true,  clearCost: 45, desc: 'Árvore secular de raízes profundas. Pode ser removida para liberar espaço.' },
+        { kind: 'ruin_arch',     name: 'Arco em Ruínas',       icon: '🏛️', clearable: false, clearCost: 0,  desc: 'Monumento antigo iluminado por braseiros. Marco permanente do mapa.' },
+        { kind: 'moss_pond',     name: 'Lagoa das Ruínas',     icon: '💧', clearable: false, clearCost: 0,  desc: 'Águas paradas com vitórias-régias e névoa suave.' },
+      ],
+      minor: [
+        { kind: 'pine_tree',     name: 'Pinheiro Sombrio',     icon: '🌲', clearable: true,  clearCost: 35, desc: 'Pinheiro denso. Remova para construir uma torre nesta célula.' },
+        { kind: 'ruin_pillar',   name: 'Pilar Quebrado',       icon: '🪨', clearable: true,  clearCost: 40, desc: 'Coluna de mármore caída com musgo e tocha.' },
+      ],
+    },
+    volcanic: {
+      major: [
+        { kind: 'volcano',       name: 'Vulcão Ativo',         icon: '🌋', clearable: false, clearCost: 0,  desc: 'Cratera fumegante que projeta luz de magma pela arena.' },
+        { kind: 'lava_pool',     name: 'Lago de Magma',        icon: '🔥', clearable: false, clearCost: 0,  desc: 'Poça borbulhante de lava incandescente.' },
+      ],
+      minor: [
+        { kind: 'basalt_spire',  name: 'Pilar de Basalto',     icon: '🪨', clearable: true,  clearCost: 40, desc: 'Formação vulcânica escura. Pode ser demolida por ouro.' },
+        { kind: 'charred_tree',  name: 'Árvore Carbonizada',   icon: '🪵', clearable: true,  clearCost: 30, desc: 'Tronco retorcido com brasas. Remova para abrir espaço.' },
+      ],
+    },
+    glacial: {
+      major: [
+        { kind: 'ice_mountain',  name: 'Montanha de Gelo',     icon: '🏔️', clearable: false, clearCost: 0,  desc: 'Pico glacial maciço e permanente que domina o horizonte.' },
+        { kind: 'frozen_lake',   name: 'Lago Congelado',       icon: '🧊', clearable: false, clearCost: 0,  desc: 'Superfície espelhada com fissuras de gelo profundo.' },
+      ],
+      minor: [
+        { kind: 'snow_pine',     name: 'Pinheiro Nevado',      icon: '🎄', clearable: true,  clearCost: 35, desc: 'Pinheiro ártico coberto de neve. Pode ser removido.' },
+        { kind: 'ice_crystal',   name: 'Cristal Glacial',      icon: '💎', clearable: true,  clearCost: 45, desc: 'Aglomerado cristalino brilhante. Remova para liberar o terreno.' },
+      ],
     },
   },
 
